@@ -225,7 +225,8 @@
   const genStatusEl = document.getElementById("pg-gen-status");
 
   const audioEl = new Audio();
-  audioEl.preload = "auto";
+  audioEl.preload = "metadata";
+  audioEl.playsInline = true;
   audioEl.crossOrigin = "anonymous";
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -350,6 +351,22 @@
     c.textAlign = "left";
   }
 
+  function syncedCodeChars(codeTxt, lyricTxt, rawProg) {
+    const code = String(codeTxt || "");
+    if (!code.length) return 0;
+    const p = clamp01(rawProg);
+    const q = code.indexOf('"');
+    const qPos = q >= 0 ? q + 1 : 0;
+    if (qPos > 0 && qPos < code.length) {
+      if (p <= 0.12) {
+        return Math.max(1, Math.round(qPos * (p / 0.12)));
+      }
+      const bodyU = clamp01((p - 0.12) / 0.88);
+      return Math.max(qPos, Math.round(qPos + (code.length - qPos) * bodyU));
+    }
+    return Math.max(1, Math.round(code.length * p));
+  }
+
   function drawCodeBar(c, x, y, w, h, codeTxt, prog, th) {
     rr(c, x, y, w, h, 12);
     c.fillStyle = th.surface;
@@ -358,7 +375,7 @@
     c.lineWidth = 1.5;
     c.stroke();
 
-    const typed = codeTxt.slice(0, Math.max(1, Math.round(codeTxt.length * prog)));
+    const typed = codeTxt.slice(0, syncedCodeChars(codeTxt, "", prog));
     c.font = '500 20px "JetBrains Mono", monospace';
     const lines = wrapLines(c, `${typed}_`, w - 32).slice(0, 2);
     c.fillStyle = th.fn;
@@ -418,13 +435,84 @@
     c.strokeStyle = `${th.accent}88`; c.lineWidth = 2; c.stroke();
   }
 
-  function applyCanvasCameraFx(c, w, h, t, prog, pulse, energy) {
+  const INTRINSIC_CANVAS_ZOOM = new Set([
+    "vscode-cinema",
+    "git-diff-story",
+    "macro-cursor-zoom-type",
+    "sublime-minimap-zoom",
+    "google-search-zoom",
+    "arc-browser-url-zoom",
+    "ai-slash-command-zoom",
+    "typewriter-carriage-zoom",
+  ]);
+
+  function applyClampedCanvasZoom(c, w, h, cx, cy, z, aimXRatio = 0.56) {
+    const scale = Math.max(1.0, z);
+    const aimX = w * aimXRatio;
+    const aimY = Math.max(h * 0.24, Math.min(h * 0.76, cy));
+    const tx = Math.max(w * (1 - scale), Math.min(0, aimX - cx * scale));
+    const ty = Math.max(h * (1 - scale), Math.min(0, aimY - cy * scale));
+    c.translate(tx, ty);
+    c.scale(scale, scale);
+  }
+
+  function estimateCanvasCursor(c, w, h, pad, cw, entry, prog, activeIdx, totalDur, t) {
+    const typedCode = entry.code.slice(0, Math.max(1, Math.round(entry.code.length * prog)));
+    c.save();
+    c.font = '500 20px "JetBrains Mono", monospace';
+    const codeW = Math.min(cw - 40, c.measureText(typedCode).width);
+    const lyricTyped = String(entry.text || "").slice(0, Math.max(1, Math.round(String(entry.text || "").length * clamp01(prog * 1.15))));
+    c.font = '700 20px "Space Grotesk", sans-serif';
+    const lyricW = Math.min(cw - 56, c.measureText(lyricTyped).width);
+    c.restore();
+
+    if (activeVariant === "cursor-ai-composer") {
+      return { cx: pad + 32 + codeW, cy: pad + 44 + 163 };
+    }
+    if (activeVariant === "macro-cursor-zoom-type" || activeVariant === "sublime-minimap-zoom") {
+      return { cx: pad + 44 + codeW, cy: Math.round(h * 0.22 + h * 0.28 * 0.56) };
+    }
+    if (activeVariant === "google-search-zoom" || activeVariant === "arc-browser-url-zoom" || activeVariant === "ai-slash-command-zoom") {
+      return { cx: pad + 48 + lyricW, cy: Math.round(h * 0.30) + 34 };
+    }
+    if (activeVariant === "iphone-notes-confession" || activeVariant === "typewriter-carriage-zoom") {
+      return { cx: pad + 28 + Math.min(cw - 60, lyricW * 0.85), cy: Math.round(h * 0.34) };
+    }
+    if (activeVariant === "win95-desktop-dialog") {
+      const boxH = Math.min(460, Math.round(h * 0.56));
+      return { cx: pad + 32 + codeW, cy: (h - boxH) / 2 + boxH - 110 };
+    }
+    if (activeVariant === "cyber-receipt-thermal") {
+      return { cx: w * 0.14 + 34 + Math.min(w * 0.72 - 70, codeW), cy: h - pad - 154 };
+    }
+    if (activeVariant === "vscode-cinema" || activeVariant === "git-diff-story") {
+      return { cx: pad + 62 + codeW, cy: Math.round(h * 0.42) };
+    }
+    const barVariants = new Set([
+      "matrix-audio-equalizer", "raytracing-wireframe-cube", "cyber-radar-sonar", "shader-audio-orb",
+      "vinyl-record-turntable", "spotify-code-card", "piano-roll-midi", "drum-machine-sequencer",
+      "grafana-metrics-panel", "stock-ticker-bloomberg", "audio-oscilloscope-ide",
+      "iphone-imessage-typing", "instagram-notes-lyric", "lyrics-karaoke-glow",
+      "whatsapp-dark-chat", "tiktok-live-stream", "instagram-close-friends", "discord-cyber-dm",
+      "capcut-3d-tilt-bounce", "kinetic-crash-zoom", "spotify-wrapped-poster", "spatial-vision-glass",
+      "sniper-hud-reticle", "handycam-rec-viewfinder", "waveform-seekbar-zoom", "cinema-pause-overlay",
+      "figma-infinite-canvas",
+    ]);
+    if (barVariants.has(activeVariant)) {
+      return { cx: pad + 18 + Math.min(cw - 36, codeW), cy: h - pad - 37 };
+    }
+    if (activeVariant === "cinema-letterbox-sub") {
+      return { cx: w * 0.5, cy: h - Math.round(h * 0.14) - 90 };
+    }
+    return { cx: pad + 56 + Math.min(cw - 72, codeW), cy: pad + 68 + 100 };
+  }
+
+  function applyCanvasCameraFx(c, w, h, t, prog, pulse, energy, pad, cw, entry, activeIdx, totalDur) {
     if (activeFx === "typing-zoom") {
-      const z = 1.06 + Math.sin(prog * Math.PI) * 0.24 + pulse * 0.03;
-      const px = (0.34 - prog * 0.68) * w * 0.14;
-      c.translate(w / 2 + px, h * 0.46);
-      c.scale(z, z);
-      c.translate(-w / 2, -h * 0.46);
+      if (INTRINSIC_CANVAS_ZOOM.has(activeVariant)) return;
+      const z = 1.18 + Math.sin(prog * Math.PI) * 0.18 + pulse * 0.025;
+      const { cx, cy } = estimateCanvasCursor(c, w, h, pad, cw, entry, prog, activeIdx, totalDur, t);
+      applyClampedCanvasZoom(c, w, h, cx, cy, z, 0.56);
     } else if (activeFx === "keystroke-shake") {
       const ch = Math.round(prog * 30);
       const z = 1.08 + pulse * 0.08;
@@ -492,7 +580,9 @@
     }
     const entry = lines[activeIdx] || DEMO_LYRICS[0];
     const span = Math.max(0.4, (entry.end || entry.start + 3) - entry.start);
-    const prog = clamp01((t - entry.start) / (span * 0.72));
+    const wordCount = Math.max(1, String(entry.text || "").trim().split(/\s+/).filter(Boolean).length);
+    const speakSpan = Math.min(span * 0.90, Math.max(0.9, wordCount * 0.42 + 0.30));
+    const prog = clamp01((t - entry.start) / Math.max(0.35, speakSpan));
     const { energy, pulse } = getActiveTelemetry(t);
     const title = (trackTitleEl && trackTitleEl.value.trim()) || "Evaluasi";
     const artist = (trackArtistEl && trackArtistEl.value.trim()) || "Hindia";
@@ -505,7 +595,7 @@
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
-    applyCanvasCameraFx(ctx, w, h, t, prog, pulse, energy);
+    applyCanvasCameraFx(ctx, w, h, t, prog, pulse, energy, pad, cw, entry, activeIdx, totalDur);
     drawVariantContent(t, w, h, th, lines, activeIdx, entry, prog, energy, pulse, title, artist, slug, pad, cw, heroSize);
     ctx.restore();
     drawCanvasFrameOverlay(ctx, w, h, t, energy, th);
@@ -926,21 +1016,22 @@
     }
 
     if (activeVariant === "macro-cursor-zoom-type" || activeVariant === "sublime-minimap-zoom") {
-      const z = 1.24 + Math.sin(prog * Math.PI) * 0.26 + pulse * 0.04;
-      const panX = (0.36 - prog * 0.72) * w * 0.14;
-      ctx.save();
-      ctx.translate(w / 2 + panX, h * 0.48);
-      ctx.scale(z, z);
-      ctx.translate(-w / 2, -h * 0.48);
+      const z = (1.22 + Math.sin(prog * Math.PI) * 0.18 + pulse * 0.03) * (activeFx === "typing-zoom" ? 1.08 : 1);
       const boxY = Math.round(h * 0.22), boxH = Math.round(h * 0.28);
+      const typed = entry.code.slice(0, Math.max(1, Math.round(entry.code.length * prog)));
+      const prefix = `${activeIdx + 1}  ${typed}`;
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      const curX = pad + 18 + Math.min(cw - 40, ctx.measureText(prefix).width);
+      const curY = boxY + boxH * 0.56;
+      ctx.save();
+      applyClampedCanvasZoom(ctx, w, h, curX, curY, z, 0.58);
       rr(ctx, pad, boxY, cw, boxH, 16);
       ctx.fillStyle = th.surface; ctx.fill();
       ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = th.muted; ctx.font = '600 14px "JetBrains Mono", monospace';
       ctx.fillText(`${slug}.ts   ZOOM ${z.toFixed(2)}x`, pad + 18, boxY + 28);
-      const typed = entry.code.slice(0, Math.max(1, Math.round(entry.code.length * prog)));
       ctx.fillStyle = th.fn; ctx.font = '700 20px "JetBrains Mono", monospace';
-      ctx.fillText(`${activeIdx + 1}  ${typed}▌`, pad + 18, boxY + boxH * 0.56, cw - 36);
+      ctx.fillText(`${prefix}▌`, pad + 18, curY, cw - 36);
       if (activeVariant === "sublime-minimap-zoom") {
         for (let i = 0; i < 8; i++) {
           ctx.fillStyle = i === 3 ? th.accent : "rgba(255,255,255,0.22)";
@@ -953,21 +1044,21 @@
     }
 
     if (activeVariant === "google-search-zoom" || activeVariant === "arc-browser-url-zoom" || activeVariant === "ai-slash-command-zoom") {
-      const z = 1.12 + Math.sin(prog * Math.PI) * 0.18;
-      const panX = (0.3 - prog * 0.6) * w * 0.10;
-      ctx.save();
-      ctx.translate(w / 2 + panX, h * 0.46);
-      ctx.scale(z, z);
-      ctx.translate(-w / 2, -h * 0.46);
+      const z = (1.16 + Math.sin(prog * Math.PI) * 0.16) * (activeFx === "typing-zoom" ? 1.08 : 1);
       const by = Math.round(h * 0.30);
+      const prefix = activeVariant === "arc-browser-url-zoom" ? "⌘T  https://lytune.dev/" : activeVariant === "ai-slash-command-zoom" ? "/lyrics  " : "⌕  ";
+      const typed = entry.text.slice(0, Math.max(1, Math.round(entry.text.length * Math.min(1, prog * 1.15))));
+      ctx.font = '700 20px "Space Grotesk", sans-serif';
+      const curX = pad + 24 + Math.min(cw - 52, ctx.measureText(`${prefix}${typed}`).width);
+      const curY = by + 34;
+      ctx.save();
+      applyClampedCanvasZoom(ctx, w, h, curX, curY, z, 0.56);
       rr(ctx, pad, by, cw, 68, 34);
       ctx.fillStyle = th.surface; ctx.fill();
       ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.stroke();
-      const prefix = activeVariant === "arc-browser-url-zoom" ? "⌘T  https://lytune.dev/" : activeVariant === "ai-slash-command-zoom" ? "/lyrics  " : "⌕  ";
-      const typed = entry.text.slice(0, Math.max(1, Math.round(entry.text.length * Math.min(1, prog * 1.15))));
       ctx.fillStyle = th.text; ctx.font = '700 20px "Space Grotesk", sans-serif';
       ctx.textBaseline = "middle";
-      ctx.fillText(`${prefix}${typed}|`, pad + 24, by + 34, cw - 48);
+      ctx.fillText(`${prefix}${typed}|`, pad + 24, curY, cw - 48);
       rr(ctx, pad, by + 84, cw, 128, 16);
       ctx.fillStyle = th.surface; ctx.fill();
       ctx.fillStyle = th.accent; ctx.font = '700 24px "Bricolage Grotesque", sans-serif';
@@ -1082,6 +1173,72 @@
         drawPhotoCover(ctx, pad + 18, py, cw - 36, ph, activeVariant === "wrapped-artist-persona" ? Math.round((cw - 36) / 2) : 20, th, pulse, artist);
         drawLyricCenter(ctx, w / 2, py + ph + Math.round((h - pad - (py + ph)) * 0.48), cw - 24, entry.text, th, pulse, Math.round(heroSize * 0.94));
       }
+      return;
+    }
+
+    if (activeVariant === "vscode-cinema" || activeVariant === "git-diff-story") {
+      const isDiff = activeVariant === "git-diff-story";
+      const winX = pad, winY = Math.round(h * 0.14), winW = cw, winH = Math.round(h * 0.66);
+      const winStart = Math.max(0, activeIdx - 2);
+      const slice = lines.slice(winStart, Math.min(lines.length, winStart + 5));
+      const curRowIdx = Math.max(0, slice.indexOf(entry));
+      const rowY = winY + 116 + curRowIdx * 62;
+      const typedStr = (isDiff ? "+ " : "") + entry.code.slice(0, syncedCodeChars(entry.code, entry.text, prog));
+      ctx.font = '600 19px "JetBrains Mono", monospace';
+      const curX = winX + 64 + Math.min(winW - 92, ctx.measureText(typedStr).width);
+      const z = (activeFx === "typing-zoom" ? 1.32 : 1.18) + Math.sin(prog * Math.PI) * 0.08 + pulse * 0.02;
+
+      ctx.save();
+      applyClampedCanvasZoom(ctx, w, h, curX, rowY, z, 0.56);
+      rr(ctx, winX, winY, winW, winH, 16);
+      ctx.fillStyle = th.surface; ctx.fill();
+      ctx.strokeStyle = `${th.accent}55`; ctx.lineWidth = 2; ctx.stroke();
+
+      // Title bar + traffic lights
+      rr(ctx, winX, winY, winW, 44, 16);
+      ctx.fillStyle = th.bg; ctx.fill();
+      ["#ff5f56", "#ffbd2e", "#27c93f"].forEach((col, i) => {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(winX + 24 + i * 18, winY + 22, 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = th.muted; ctx.font = '600 14px "JetBrains Mono", monospace'; ctx.textBaseline = "middle";
+      ctx.fillText(isDiff ? `git diff · ${slug}.ts` : `${slug}.ts — Lytune Studio`, winX + 86, winY + 22, winW - 180);
+      ctx.textAlign = "right"; ctx.fillStyle = th.accent;
+      ctx.fillText(fmtTime(t), winX + winW - 18, winY + 22); ctx.textAlign = "left";
+
+      // Code rows
+      slice.forEach((ln, idx) => {
+        const y = winY + 116 + idx * 62;
+        const isCur = ln === entry;
+        const isFuture = lines.indexOf(ln) > activeIdx;
+        if (isCur) {
+          ctx.fillStyle = isDiff ? "rgba(34, 197, 94, 0.16)" : `${th.accent}24`;
+          ctx.fillRect(winX + 8, y - 24, winW - 16, 48);
+          ctx.fillStyle = isDiff ? "#22c55e" : th.accent;
+          ctx.fillRect(winX + 8, y - 24, 4, 48);
+        }
+        ctx.font = '500 14px "JetBrains Mono", monospace';
+        ctx.fillStyle = th.muted;
+        ctx.fillText(String(winStart + idx + 1).padStart(2, "0"), winX + 24, y);
+        ctx.font = isCur ? '600 19px "JetBrains Mono", monospace' : '500 18px "JetBrains Mono", monospace';
+        if (isFuture) {
+          ctx.fillStyle = `${th.muted}66`;
+          ctx.fillText(`// ${ln.text}`, winX + 64, y, winW - 84);
+        } else {
+          const txtShown = isCur ? `${typedStr}▌` : (isDiff ? `- ${ln.code}` : ln.code);
+          ctx.fillStyle = isCur ? th.fn : (isDiff ? "#fca5a5" : th.text);
+          ctx.fillText(txtShown, winX + 64, y, winW - 84);
+        }
+      });
+
+      // Bottom terminal panel inside window
+      const termY = winY + winH - 122;
+      ctx.fillStyle = th.bg;
+      ctx.fillRect(winX + 2, termY, winW - 4, 118);
+      ctx.fillStyle = "#4ade80"; ctx.font = '600 14px "JetBrains Mono", monospace';
+      ctx.fillText(`dev@lytune $ lytune play --line=${activeIdx + 1}`, winX + 20, termY + 34, winW - 40);
+      ctx.fillStyle = th.accent; ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
+      ctx.fillText(`▶ "${entry.text}"`, winX + 20, termY + 76, winW - 40);
+      ctx.restore();
       return;
     }
 
@@ -1237,7 +1394,11 @@
       if (MediaRecorder.isTypeSupported(m)) { mime = m; break; }
     }
     recChunks = [];
-    mediaRecorder = mime ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 6000000 }) : new MediaRecorder(mixed);
+    try {
+      mediaRecorder = mime ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 6000000 }) : new MediaRecorder(mixed);
+    } catch (_) {
+      mediaRecorder = new MediaRecorder(mixed);
+    }
     mediaRecorder.ondataavailable = (ev) => {
       if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
     };
@@ -1303,8 +1464,21 @@
     const card = e.target.closest(".variant-tile");
     if (!card) return;
     setVariant(card.dataset.variant);
-    document.getElementById("playground").scrollIntoView({ behavior: "smooth", block: "center" });
+    const stage = document.getElementById("pg-stage") || document.getElementById("playground");
+    if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  const variantMoreBtn = document.getElementById("variant-more-btn");
+  let variantsExpanded = false;
+  variantGrid.classList.add("mobile-collapsed");
+  if (variantMoreBtn) {
+    variantMoreBtn.hidden = false;
+    variantMoreBtn.addEventListener("click", () => {
+      variantsExpanded = !variantsExpanded;
+      variantGrid.classList.toggle("mobile-collapsed", !variantsExpanded);
+      variantMoreBtn.textContent = variantsExpanded ? "Show fewer variants" : `Show all ${VARIANTS.length} variants`;
+    });
+  }
 
   if (prevVarBtn && nextVarBtn) {
     prevVarBtn.addEventListener("click", () => {
@@ -1329,6 +1503,11 @@
         if (match) shown++;
       });
       countBadge.textContent = `${shown} / ${VARIANTS.length} variants`;
+      variantGrid.classList.toggle("mobile-collapsed", !q && !variantsExpanded);
+      if (variantMoreBtn) {
+        variantMoreBtn.hidden = Boolean(q);
+        variantMoreBtn.textContent = variantsExpanded ? "Show fewer variants" : `Show all ${VARIANTS.length} variants`;
+      }
     });
   }
 

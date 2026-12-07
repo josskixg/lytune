@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070a0f" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#070a0f" />
+  <meta name="color-scheme" content="dark" />
   <title>Lytune | Code-Lyric Motion Video Studio</title>
   <meta name="description" content="Turn any MP3 or photo + song into vocal-synced lyric &amp; code motion videos. 110 visual variants, 40 curated themes, 8 zoom &amp; frame FX, browser generator, local CLI, and Google Colab ready." />
   <meta property="og:title" content="Lytune | Code-Lyric &amp; Photo Motion Studio" />
@@ -186,6 +189,7 @@
         </div>
 
         <div class="variant-grid reveal" id="variant-grid"></div>
+        <button type="button" class="btn btn-outline variant-more-btn" id="variant-more-btn" hidden>Show all 110 variants</button>
       </div>
     </section>
 
@@ -235,9 +239,9 @@
             <button type="button" class="tab-btn active" data-tab="colab">Google Colab (GPU)</button>
             <button type="button" class="tab-btn" data-tab="skill">Agent Skill</button>
             <button type="button" class="tab-btn" data-tab="cli">Local CLI</button>
+            <button type="button" class="copy-panel-btn" id="qs-copy">Copy</button>
           </div>
           <div class="code-panel">
-            <button type="button" class="copy-panel-btn" id="qs-copy">Copy</button>
             <pre id="qs-code"></pre>
           </div>
         </div>

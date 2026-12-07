@@ -63,10 +63,11 @@ def shift_manifest(manifest: dict[str, Any], delta: float) -> int:
     return len(kept)
 
 
-def repace_vocals(manifest: dict[str, Any], sec_per_syllable: float = 0.24) -> None:
-    """Clamp each line's speak_end and word slots to natural singing pace."""
-    for line in manifest.get("lyrics", []):
-        if line.get("is_instrumental"):
+def repace_vocals(manifest: dict[str, Any], sec_per_syllable: float = 0.34, skip_indices: set[int] | None = None) -> None:
+    """Clamp unaligned line speak_end and word slots to natural singing pace."""
+    skipped = skip_indices or set()
+    for pos, line in enumerate(manifest.get("lyrics", [])):
+        if line.get("is_instrumental") or pos in skipped or line.get("index") in skipped:
             continue
         start = float(line["start"])
         end = float(line["end"])
@@ -77,8 +78,8 @@ def repace_vocals(manifest: dict[str, Any], sec_per_syllable: float = 0.24) -> N
         syllables = [estimate_syllables(w["text"]) for w in words]
         weights = [s + 0.25 * len(w["text"]) for s, w in zip(syllables, words)]
         total_w = sum(weights) or 1.0
-        natural = max(0.85, sum(syllables) * sec_per_syllable + 0.30)
-        span = min(max(0.35, (end - start) * 0.90), natural)
+        natural = max(1.05, sum(syllables) * sec_per_syllable + 0.35)
+        span = min(max(0.35, (end - start) * 0.92), natural)
 
         cursor = start
         for w, wt in zip(words, weights):
@@ -145,8 +146,8 @@ _CLAUSE_STARTERS = {"and", "but", "so", "when", "while", "until", "cause", "'cau
 
 def _split_words_into_phrases(
     seg_words: list[dict[str, Any]],
-    max_words: int = 7,
-    max_chars: int = 42,
+    max_words: int = 6,
+    max_chars: int = 38,
 ) -> list[dict[str, Any]]:
     """Split a long Whisper word list into natural 4-7 word vocal phrases."""
     if not seg_words:
@@ -383,7 +384,8 @@ def whisper_align(manifest: dict[str, Any], audio_path: Path, model_size: str = 
     spoken_norm = [clean(w["word"]) for w in spoken_words]
     search_cursor = 0
 
-    for line in manifest.get("lyrics", []):
+    aligned_indices: set[int] = set()
+    for line_idx, line in enumerate(manifest.get("lyrics", [])):
         tokens = [clean(w["text"]) for w in line.get("words", []) if clean(w["text"])]
         if not tokens:
             continue
@@ -401,16 +403,34 @@ def whisper_align(manifest: dict[str, Any], audio_path: Path, model_size: str = 
         if best_i >= 0 and best_score >= 0.45:
             matched_slice = spoken_words[best_i : min(len(spoken_words), best_i + win_len)]
             line["start"] = round(matched_slice[0]["start"], 3)
-            line["speak_end"] = round(matched_slice[-1]["end"], 3)
+            line["speak_end"] = round(max(line["start"] + 0.25, matched_slice[-1]["end"]), 3)
+            line_words = line.get("words", [])
+            if len(line_words) == len(matched_slice):
+                for lw, mw in zip(line_words, matched_slice):
+                    ws = round(float(mw["start"]), 3)
+                    we = round(max(ws + 0.05, float(mw["end"])), 3)
+                    lw["start"] = ws
+                    lw["end"] = we
+            elif line_words:
+                m_cnt = len(matched_slice)
+                l_cnt = len(line_words)
+                for k, lw in enumerate(line_words):
+                    m0 = min(m_cnt - 1, int(k * m_cnt / l_cnt))
+                    m1 = min(m_cnt - 1, max(m0, int((k + 1) * m_cnt / l_cnt) - 1))
+                    ws = round(float(matched_slice[m0]["start"]), 3)
+                    we = round(max(ws + 0.05, float(matched_slice[m1]["end"])), 3)
+                    lw["start"] = ws
+                    lw["end"] = we
+            aligned_indices.add(line_idx)
             search_cursor = best_i + max(1, win_len // 2)
 
-    # Fix end timestamps sequentially and repace words inside matched [start, speak_end]
+    # Fix end timestamps sequentially and only repace unaligned fallback lines
     lines = manifest.get("lyrics", [])
     duration = _ensure_manifest_duration(manifest, lines)
     for i, line in enumerate(lines):
         next_start = lines[i + 1]["start"] if i + 1 < len(lines) else duration
         line["end"] = round(min(duration, max(line["start"] + 0.35, next_start)), 3)
-    repace_vocals(manifest)
+    repace_vocals(manifest, skip_indices=aligned_indices)
     return True
 
 
@@ -478,17 +498,19 @@ def main() -> int:
         print(f"[sync] Shifted all lyrics by {args.offset:+.3f}s ({kept} lines kept)")
         modified = True
 
+    whisper_ok = False
     if args.whisper_align:
         if not args.audio or not args.audio.exists():
             print("[error] Provide valid --audio path for --whisper-align.", file=sys.stderr)
             return 1
         if whisper_align(manifest, args.audio, model_size=args.model, device_pref=args.device):
             print("[sync] Whisper forced alignment completed.")
+            whisper_ok = True
             modified = True
         else:
             print("[whisper] Skipped or no vocals detected; keeping existing timings.")
 
-    if args.repace:
+    if args.repace and not whisper_ok:
         repace_vocals(manifest)
         print("[sync] Repaced vocal speak_end & word slots.")
         modified = True

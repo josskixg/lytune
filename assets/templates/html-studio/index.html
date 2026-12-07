@@ -1938,6 +1938,12 @@
         }).join(" ");
       }
 
+      function renderTypedCode(fullCode, typedChars, errWord) {
+        const shown = highlightSnippet(fullCode, typedChars, errWord);
+        const rest = fullCode.slice(typedChars);
+        return `${shown}<span class="vsc-cursor"></span>${rest ? `<span class="vsc-ghost">${escapeHtml(rest)}</span>` : ""}`;
+      }
+
       function loadPhotoAsset(src) {
         if (!src) return Promise.resolve(false);
         return new Promise((resolve) => {
@@ -2040,7 +2046,7 @@
           const lineEnd = Number(line.end || (lineStart + 2.5));
           const speakEnd = Number(line.speak_end || (rawWords.length ? rawWords[rawWords.length - 1].end : Math.max(lineStart + 0.5, lineEnd - 0.15)));
 
-          if (line.code_line || (rawWords.length <= 8 && rawText.length <= 46)) {
+          if (line.code_line || (rawWords.length <= 6 && rawText.length <= 38)) {
             out.push({ ...line, text: rawText, words: rawWords });
             return;
           }
@@ -2059,7 +2065,7 @@
             });
           }
 
-          const chunks = splitLineWords(words, 7, 42);
+          const chunks = splitLineWords(words, 6, 38);
           chunks.forEach((ch, ci) => {
             const nextChStart = ci + 1 < chunks.length ? chunks[ci + 1].start : (nextLine ? Number(nextLine.start) : lineEnd);
             out.push({
@@ -2079,12 +2085,203 @@
         return { py: "py", rs: "rs", go: "go", cpp: "cpp", sql: "sql", js: "js" }[lang] || "ts";
       }
 
+      function estimateSyllablesJs(word) {
+        const cleaned = String(word || "").replace(/[^a-zA-Z]/g, "");
+        if (!cleaned) return 1;
+        const m = cleaned.match(/[aeiouyAEIOUY]+/g);
+        return Math.max(1, m ? m.length : 1);
+      }
+
+      function ensureEntryWords(text, rawWords, start, speakEnd) {
+        const cleanRaw = Array.isArray(rawWords)
+          ? rawWords.filter((w) => String(w && w.text || "").trim())
+          : [];
+        const safeEnd = Math.max(start + 0.25, speakEnd);
+        const hasRealSpans = cleanRaw.length > 0 && (
+          cleanRaw.length === 1
+          || (Number(cleanRaw[cleanRaw.length - 1].end || 0) > Number(cleanRaw[0].start || 0) + 0.05
+            && !cleanRaw.every((w) => w.start === cleanRaw[0].start && w.end === cleanRaw[0].end))
+        );
+        if (hasRealSpans) {
+          let cursor = start;
+          return cleanRaw.map((w) => {
+            const ws = Math.max(cursor, Math.min(safeEnd - 0.03, Number(w.start ?? cursor)));
+            const we = Math.max(ws + 0.04, Math.min(safeEnd, Number(w.end ?? (ws + 0.15))));
+            cursor = we;
+            return { text: String(w.text).trim(), start: ws, end: we, emphasis: Boolean(w.emphasis) };
+          });
+        }
+        const toks = String(text || "").trim().split(/\s+/).filter(Boolean);
+        if (!toks.length) return [];
+        const weights = toks.map((tk) => estimateSyllablesJs(tk) + 0.25 * tk.length);
+        const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+        const span = safeEnd - start;
+        let cursor = start;
+        return toks.map((tk, i) => {
+          const dur = span * (weights[i] / totalW);
+          const ws = cursor;
+          const we = Math.min(safeEnd, Math.max(ws + 0.04, cursor + dur));
+          cursor = we;
+          return { text: tk, start: ws, end: we, emphasis: tk.length >= 6 };
+        });
+      }
+
+      function buildLyricCharSpans(text, words) {
+        const full = String(text || "");
+        if (!full || !words.length) return [];
+        const low = full.toLowerCase();
+        const spans = [];
+        let scan = 0;
+        let allMatched = true;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const tok = String(w.text || "").trim().toLowerCase();
+          const hit = tok ? low.indexOf(tok, scan) : -1;
+          if (hit < 0) {
+            allMatched = false;
+            break;
+          }
+          const c0 = i === 0 ? 0 : spans[i - 1].c1;
+          const c1 = hit + tok.length;
+          spans.push({ start: w.start, end: w.end, c0, c1 });
+          scan = c1;
+        }
+        if (allMatched && spans.length === words.length) {
+          spans[spans.length - 1].c1 = full.length;
+          return spans;
+        }
+        const totalChars = words.reduce((s, w) => s + String(w.text || "").length + 1, 0) || 1;
+        let pos = 0;
+        return words.map((w, i) => {
+          const frac = (String(w.text || "").length + 1) / totalChars;
+          const c0 = i === 0 ? 0 : pos;
+          const c1 = i === words.length - 1 ? full.length : Math.min(full.length, Math.max(c0 + 1, Math.round(pos + full.length * frac)));
+          pos = c1;
+          return { start: w.start, end: w.end, c0, c1 };
+        });
+      }
+
+      function buildCodeCharSpans(code, text, words) {
+        const full = String(code || "");
+        if (!full || !words.length) return { prefixEnd: 0, suffixStart: full.length, spans: [] };
+        const low = full.toLowerCase();
+        const qDbl = full.indexOf('"');
+        const qSgl = full.indexOf("'");
+        let scanStart = 0;
+        if (qDbl >= 0 && qSgl >= 0) scanStart = Math.min(qDbl, qSgl) + 1;
+        else if (qDbl >= 0) scanStart = qDbl + 1;
+        else if (qSgl >= 0) scanStart = qSgl + 1;
+
+        const spans = [];
+        let scan = scanStart;
+        let firstHit = -1;
+        let allMatched = true;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const rawTok = String(w.text || "").trim().toLowerCase();
+          if (!rawTok) continue;
+          const candidates = [rawTok];
+          if (rawTok.includes('"')) candidates.push(rawTok.replace(/"/g, '\\"'));
+          if (rawTok.includes("'")) candidates.push(rawTok.replace(/'/g, "''"));
+          let hit = -1;
+          let hitLen = rawTok.length;
+          for (const cand of candidates) {
+            const idx = low.indexOf(cand, scan);
+            if (idx >= 0 && (hit < 0 || idx < hit)) {
+              hit = idx;
+              hitLen = cand.length;
+            }
+          }
+          if (hit < 0) {
+            allMatched = false;
+            break;
+          }
+          if (firstHit < 0) firstHit = hit;
+          const c0 = spans.length === 0 ? firstHit : spans[spans.length - 1].c1;
+          const c1 = hit + hitLen;
+          spans.push({ start: w.start, end: w.end, c0, c1 });
+          scan = c1;
+        }
+        if (allMatched && spans.length > 0) {
+          return { prefixEnd: firstHit, suffixStart: spans[spans.length - 1].c1, spans };
+        }
+
+        const leadMatch = full.match(/^\s*[a-zA-Z_.$!]+(?:\s*\(\s*["']?)?/);
+        const prefixEnd = leadMatch ? Math.min(Math.floor(full.length * 0.35), leadMatch[0].length) : 0;
+        const bodyLen = Math.max(1, full.length - prefixEnd);
+        const totalW = words.reduce((s, w) => s + String(w.text || "").length + 1, 0) || 1;
+        let pos = prefixEnd;
+        const fbSpans = words.map((w, i) => {
+          const c0 = i === 0 ? prefixEnd : pos;
+          const c1 = i === words.length - 1
+            ? full.length
+            : Math.min(full.length, Math.max(c0 + 1, Math.round(pos + bodyLen * ((String(w.text || "").length + 1) / totalW))));
+          pos = c1;
+          return { start: w.start, end: w.end, c0, c1 };
+        });
+        return { prefixEnd, suffixStart: full.length, spans: fbSpans };
+      }
+
+      function computeSyncedCodeChars(entry, t) {
+        const total = (entry.code || "").length;
+        if (!total) return 0;
+        if (entry.isHeader || entry.isFooter || !entry.codeSpans || !entry.codeSpans.length) {
+          const span = Math.max(0.15, (entry.speakEnd || entry.end) - entry.start);
+          return Math.max(1, Math.round(total * clamp01((t - entry.start) / span)));
+        }
+        if (t < entry.start) {
+          if (entry.prefixEnd > 0) {
+            const lead = entry.leadStart !== undefined ? entry.leadStart : entry.start;
+            if (entry.start > lead + 0.015) {
+              const u = clamp01((t - lead) / (entry.start - lead));
+              return Math.max(1, Math.round(entry.prefixEnd * u));
+            }
+            return Math.max(1, entry.prefixEnd);
+          }
+          return 1;
+        }
+        const spans = entry.codeSpans;
+        for (let i = 0; i < spans.length; i++) {
+          const sp = spans[i];
+          if (t < sp.start) return Math.max(1, sp.c0);
+          if (t <= sp.end) {
+            const u = clamp01((t - sp.start) / Math.max(0.03, sp.end - sp.start));
+            return Math.max(1, sp.c0 + Math.max(1, Math.round((sp.c1 - sp.c0) * u)));
+          }
+        }
+        const last = spans[spans.length - 1];
+        if (entry.suffixStart >= total) return total;
+        const uEnd = clamp01((t - last.end) / 0.12);
+        return Math.min(total, entry.suffixStart + Math.round((total - entry.suffixStart) * uEnd));
+      }
+
+      function computeSyncedLyricChars(entry, t) {
+        const txt = String(entry.text || "");
+        if (!txt.length) return 0;
+        const spans = entry.lyricSpans;
+        if (!spans || !spans.length) {
+          const span = Math.max(0.25, (entry.speakEnd || entry.end) - entry.start);
+          return Math.max(1, Math.round(txt.length * clamp01((t - entry.start) / span)));
+        }
+        if (t < entry.start) return 1;
+        for (let i = 0; i < spans.length; i++) {
+          const sp = spans[i];
+          if (t < sp.start) return Math.max(1, sp.c0);
+          if (t <= sp.end) {
+            const u = clamp01((t - sp.start) / Math.max(0.03, sp.end - sp.start));
+            return Math.max(1, sp.c0 + Math.max(1, Math.round((sp.c1 - sp.c0) * u)));
+          }
+        }
+        return txt.length;
+      }
+
       function buildCodeEntries(m) {
         const fnName = toCamelSlug(m.track.title);
         const snake = fnName.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`).replace(/^_/, "") || "track";
         const pascal = fnName[0].toUpperCase() + fnName.slice(1);
         const lang = ((m.art_direction && m.art_direction.motion && m.art_direction.motion.code_language) || "ts").toLowerCase();
-        const startT = m.track.clip_start || 0;
+        const startT = Number(m.track.clip_start || 0);
+        const endT = Number(m.track.clip_end || m.track.duration_sec || 30);
         const headerCode = {
           py: `async def ${snake}():`,
           rs: `pub fn ${snake}() {`,
@@ -2097,18 +2294,29 @@
           sql: `COMMIT;`,
         }[lang] || `}`;
 
+        const rawList = (m.lyrics || []).slice().sort((a, b) => Number(a.start || 0) - Number(b.start || 0));
+        const inClip = rawList.filter((ln) => Number(ln.end || (ln.start + 1)) > startT + 0.05 && Number(ln.start || 0) < endT - 0.05);
+        const lyricList = inClip.length ? inClip : rawList;
+
+        const firstLyricStart = lyricList.length ? Number(lyricList[0].start || startT) : startT + 0.5;
+        const hdrStart = Math.min(startT, firstLyricStart - 0.35);
+        const hdrEnd = Math.max(hdrStart + 0.05, Math.min(firstLyricStart, startT + 0.38));
+
         const entries = [{
           ln: 1,
           code: headerCode,
           text: `${m.track.title} — ${m.track.artist}`,
           diffOld: `// ${m.track.title.toLowerCase()}`,
-          start: startT,
-          end: startT + 0.55,
+          leadStart: hdrStart,
+          start: hdrStart,
+          end: hdrEnd,
+          speakEnd: hdrEnd,
+          isHeader: true,
           gutter: "added",
           words: [],
         }];
 
-        (m.lyrics || []).forEach((line, idx) => {
+        lyricList.forEach((line, idx) => {
           let code = line.code_line;
           if (!code) {
             const safe = (line.text || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
@@ -2154,33 +2362,58 @@
               ][idx % 4];
             }
           }
-          const words = line.words || [];
-          const speakEnd = line.speak_end || (words.length ? words[words.length - 1].end : line.end);
+          const lStart = Number(line.start || 0);
+          const lEnd = Math.max(lStart + 0.3, Number(line.end || (lStart + 2.5)));
+          const rawSpeakEnd = line.speak_end || ((line.words && line.words.length) ? line.words[line.words.length - 1].end : lEnd);
+          const speakEnd = Math.max(lStart + 0.25, Math.min(lEnd, Number(rawSpeakEnd)));
+          const words = ensureEntryWords(line.text || "", line.words || [], lStart, speakEnd);
+          const lyricSpans = buildLyricCharSpans(line.text || "", words);
+          const codeMeta = buildCodeCharSpans(code, line.text || "", words);
+          const prev = entries[entries.length - 1];
+          const prevEnd = prev.speakEnd || prev.end || hdrEnd;
+          const gap = Math.max(0, lStart - prevEnd);
+          const prevLead = prev.leadStart !== undefined ? prev.leadStart : prev.start;
+          const leadStart = gap >= 0.08 ? Math.max(prevLead, Number((lStart - Math.min(0.26, gap * 0.85)).toFixed(3))) : Math.max(prevLead, lStart);
+
           entries.push({
             ln: idx + 2,
             code,
             text: line.text,
             diffOld: line.diff_old || `  // prev: "${(line.text || "").toLowerCase()}"`,
-            start: line.start,
-            end: line.end,
-            speakEnd: Math.max(line.start + 0.35, Math.min(line.end, speakEnd)),
+            leadStart,
+            start: lStart,
+            end: lEnd,
+            speakEnd,
+            lyricSpans,
+            codeSpans: codeMeta.spans,
+            prefixEnd: codeMeta.prefixEnd,
+            suffixStart: codeMeta.suffixStart,
             gutter: idx % 3 === 1 ? "modified" : "added",
             diagnostic: line.diagnostic || null,
             words,
           });
         });
 
-        const endT = m.track.clip_end || m.track.duration_sec;
-        entries.push({
-          ln: entries.length + 1,
-          code: footerCode,
-          text: "",
-          diffOld: "",
-          start: Math.max(startT, endT - 2.4),
-          end: Math.max(startT, endT - 1.9),
-          gutter: "added",
-          words: [],
-        });
+        const lastVocalEnd = entries.length > 1
+          ? Math.max(...entries.slice(1).map((e) => e.speakEnd || e.start))
+          : hdrEnd;
+        const outroWin = Math.min(1.8, Math.max(0.55, (endT - startT) * 0.14));
+        const footStart = Math.max(lastVocalEnd + 0.16, endT - outroWin);
+        if (footStart < endT - 0.05) {
+          entries.push({
+            ln: entries.length + 1,
+            code: footerCode,
+            text: "",
+            diffOld: "",
+            leadStart: footStart,
+            start: footStart,
+            end: Math.max(footStart + 0.15, endT - 0.08),
+            speakEnd: Math.max(footStart + 0.15, endT - 0.08),
+            isFooter: true,
+            gutter: "added",
+            words: [],
+          });
+        }
         return entries;
       }
 
@@ -2778,33 +3011,78 @@
         ctx.fill();
       }
 
-      function applyGlobalFx(t, typeProg, activeChars, pulse, energy) {
+      const INTRINSIC_TYPING_ZOOM = new Set([
+        "vscode-cinema",
+        "git-diff-story",
+        "macro-cursor-zoom-type",
+        "google-search-zoom",
+        "typewriter-carriage-zoom",
+        "arc-browser-url-zoom",
+        "sublime-minimap-zoom",
+        "figma-infinite-canvas",
+        "ai-slash-command-zoom",
+      ]);
+
+      function applyViewportCursorZoom(hostEl, zoom, opts = {}) {
+        if (!hostEl) return 1;
+        hostEl.style.transform = "";
+        hostEl.style.transformOrigin = "";
+        const vw = window.innerWidth || 1080;
+        const vh = window.innerHeight || 1920;
+        const target = (opts.selector ? hostEl.querySelector(opts.selector) : null)
+          || hostEl.querySelector(".vsc-cursor, .mtz-caret, .twc-caret, .an-cursor")
+          || hostEl.querySelector("#wp-stack, #wpa-lyric, #ios-lyric, #ams-curr, #vog-lyric, #kpc-lyric, #y2k-lyric, #kdk-lyric, #scb-cutout, #nws-lyric, #vgf-lyric, #mus-lyric, #cvl-lyric, #plc-lyric, #ccw-thread, #fst-lyric, #vhs-lyric, #cdj-lyric, #pin-lyric, #imx-lyric");
+        let cx = vw * 0.5;
+        let cy = vh * 0.5;
+        if (target) {
+          const r = target.getBoundingClientRect();
+          if (r.width > 0 || r.height > 0) {
+            cx = r.left + r.width * 0.5;
+            cy = r.top + r.height * 0.5;
+          }
+        }
+        const z = Math.max(1.0, zoom);
+        const aimX = vw * (opts.aimXRatio !== undefined ? opts.aimXRatio : 0.55);
+        const aimY = Math.max(vh * 0.28, Math.min(vh * 0.72, cy));
+        let tx = Math.max(vw * (1 - z), Math.min(0, aimX - cx * z)) + (opts.jitterX || 0);
+        let ty = Math.max(vh * (1 - z), Math.min(0, aimY - cy * z)) + (opts.jitterY || 0);
+        tx = Math.max(vw * (1 - z), Math.min(0, tx));
+        ty = Math.max(vh * (1 - z), Math.min(0, ty));
+        hostEl.style.transformOrigin = "0 0";
+        hostEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${z.toFixed(4)})`;
+        return z;
+      }
+
+      function applyGlobalFx(t, typeProg, activeChars, pulse, energy, isOutro, clipEnd, outroStart) {
         const hostId = VARIANT_HOSTS[activeVariant] || "host-vscode";
         const hostEl = getEl(hostId);
         if (hostEl) {
           const vwScale = Math.min(1, (window.innerWidth || 1080) / 1080);
           if (activeFx === "typing-zoom") {
-            const z = 1.06 + Math.sin(clamp01(typeProg) * Math.PI) * 0.24 + pulse * 0.03;
-            const px = (0.34 - typeProg * 0.68) * 90 * vwScale;
-            const py = -8 + Math.sin(t * 1.4) * 8 * vwScale;
-            hostEl.style.transformOrigin = "50% 48%";
-            hostEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${z.toFixed(4)})`;
+            if (!INTRINSIC_TYPING_ZOOM.has(activeVariant)) {
+              const outOrigin = outroStart !== undefined ? outroStart : (clipEnd - 2.2);
+              const outLen = Math.max(0.35, clipEnd - outOrigin);
+              const zOut = isOutro ? easeOutCubic(clamp01((t - outOrigin) / Math.max(0.35, outLen * 0.85))) : 0;
+              const baseZ = 1.18 + Math.sin(clamp01(typeProg) * Math.PI) * 0.18 + pulse * 0.025;
+              applyViewportCursorZoom(hostEl, lerp(baseZ, 1.0, zOut));
+            }
           } else if (activeFx === "keystroke-shake") {
             const jx = Math.sin(activeChars * 3.7) * (3 + pulse * 5) * vwScale;
             const jy = Math.cos(activeChars * 5.1) * (2.5 + pulse * 4) * vwScale;
             const z = 1.08 + pulse * 0.08;
+            hostEl.style.transformOrigin = "50% 50%";
             hostEl.style.transform = `translate3d(${jx.toFixed(1)}px, ${jy.toFixed(1)}px, 0) scale(${z.toFixed(4)})`;
           } else if (activeFx === "beat-punch") {
             const z = 1.0 + Math.pow(pulse, 1.4) * 0.22;
             const rot = Math.sin(t * 2.2) * (pulse * 1.8);
+            hostEl.style.transformOrigin = "50% 50%";
             hostEl.style.transform = `scale(${z.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
           } else if (activeFx === "gimbal-3d") {
             const rx = Math.sin(t * 1.3) * 6;
             const ry = Math.cos(t * 1.1) * 9;
             const z = 0.96 + energy * 0.06;
+            hostEl.style.transformOrigin = "50% 50%";
             hostEl.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${z.toFixed(4)})`;
-          } else {
-            hostEl.style.transform = "";
           }
         }
         if (activeFx === "rec-viewfinder") {
@@ -2834,67 +3112,84 @@
         return { x, y };
       }
 
-      function applyMacroCamera(camId, activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd) {
+      function applyMacroCamera(camId, activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd, clipStart, outroStart) {
         const camEl = getEl(camId);
         const vw = window.innerWidth || 1080;
         const vh = window.innerHeight || 1920;
-        const camW = camEl ? (camEl.offsetWidth || 880) : 880;
-        const camH = camEl ? (camEl.offsetHeight || 640) : 640;
+        const camW = camEl ? (camEl.offsetWidth || 860) : 860;
+        const camH = camEl ? (camEl.offsetHeight || 740) : 740;
         const resScale = Math.min(vw, vh) / 1080;
-        const fitZoom = Math.min((vw * 0.92) / camW, (vh * 0.82) / camH);
+        const fitZoom = Math.min((vw * 0.94) / camW, (vh * 0.84) / camH);
 
         const safeIdx = Math.max(0, Math.min(codeEntries.length - 1, Math.floor(activeIdx)));
-        const breath = Math.sin(clamp01(typeProg) * Math.PI) * 0.06;
-        let zoom = fitZoom * (1.15 + breath + pulse * 0.025);
+        const introEase = easeOutCubic(clamp01((t - clipStart) / 0.40));
+        const zoomMult = (activeFx === "typing-zoom" ? 1.54 : 1.36) + Math.sin(clamp01(typeProg) * Math.PI) * 0.06 + pulse * 0.025;
+        let zoom = lerp(fitZoom, fitZoom * zoomMult, introEase);
 
         const curEl = camEl ? camEl.querySelector(".vsc-cursor") : null;
         const rowEl = camEl ? camEl.querySelector(".vsc-row.active-line, .diff-row.curr") : null;
         const curPos = curEl && camEl ? offsetWithin(curEl, camEl) : null;
         const rowPos = rowEl && camEl ? offsetWithin(rowEl, camEl) : null;
-        const curX = curPos ? curPos.x + (curEl.offsetWidth || 3) * 0.5 : camW * 0.35;
-        const curY = curPos ? curPos.y + (curEl.offsetHeight || 24) * 0.5 : (rowPos ? rowPos.y + (rowEl.offsetHeight || 40) * 0.5 : camH * 0.45);
-        const rowMidY = rowPos ? rowPos.y + (rowEl.offsetHeight || 40) * 0.5 : camH * 0.45;
+        const curX = curPos ? curPos.x + (curEl.offsetWidth || 3) * 0.5 : camW * 0.25;
+        const curY = curPos ? curPos.y + (curEl.offsetHeight || 24) * 0.5 : (rowPos ? rowPos.y + (rowEl.offsetHeight || 40) * 0.5 : camH * 0.42);
+        const rowMidY = rowPos ? rowPos.y + (rowEl.offsetHeight || 40) * 0.5 : camH * 0.42;
 
         const clampX = (fx, z) => {
           const visW = vw / z;
           if (visW >= camW) return camW * 0.5;
-          const edgePad = 14 / z;
-          const minX = visW * 0.5 - edgePad;
-          const maxX = Math.max(minX, camW - visW * 0.5 + edgePad);
+          const marginX = 14 / z;
+          const minX = visW * 0.5 - marginX;
+          const maxX = Math.max(minX, camW - visW * 0.5 + marginX);
           return Math.max(minX, Math.min(maxX, fx));
         };
 
         const visW = vw / zoom;
-        const targetX = clampX(curX - visW * 0.04, zoom);
-        const startX = clampX(camW * 0.48, zoom);
-        const u = clamp01((t - activeEntry.start) / 0.50);
-        const glide = u * u * (3 - 2 * u);
-        let focusX = lerp(startX, targetX, safeIdx > 0 ? glide : 1);
-
-        const visH = vh / zoom;
-        const padY = 24 / zoom;
-        let focusY;
-        if (visH >= camH + padY * 2) {
-          focusY = camH * 0.5 + (curY - camH * 0.5) * 0.22;
-        } else {
-          const minY = visH * 0.5 - padY;
-          const maxY = Math.max(minY, camH - visH * 0.5 + padY);
-          focusY = Math.max(minY, Math.min(maxY, rowMidY));
+        const targetX = clampX(curX - visW * 0.08, zoom);
+        let focusX = targetX;
+        let glide = 1;
+        if (safeIdx > 1) {
+          const prevEntry = codeEntries[safeIdx - 1];
+          const prevLen = ((prevEntry && prevEntry.code) || "").length;
+          const prevEndX = clampX(76 + prevLen * 12.6 - visW * 0.08, zoom);
+          const entryAnchor = activeEntry.leadStart !== undefined ? activeEntry.leadStart : activeEntry.start;
+          const u = clamp01((t - entryAnchor) / 0.24);
+          glide = u * u * (3 - 2 * u);
+          focusX = lerp(prevEndX, targetX, glide);
         }
 
-        let rx = Math.sin(t * 0.55) * 1.5;
-        let ry = Math.cos(t * 0.42) * 2.1;
-        let rot = Math.sin(t * 0.30) * 0.35;
-        let sx = Math.sin(t * 0.9) * 3.5 * resScale;
-        let sy = Math.cos(t * 0.75) * 3.0 * resScale;
+        // Guarantee live cursor stays comfortably inside [44px, vw - 44px]
+        const halfInnerW = Math.max(20, (vw * 0.5 - 44) / zoom);
+        focusX = clampX(Math.max(curX - halfInnerW, Math.min(curX + halfInnerW, focusX)), zoom);
+
+        const visH = vh / zoom;
+        const marginY = 20 / zoom;
+        const rawY = lerp(safeIdx > 1 ? Math.max(marginY, curY - 36) : curY + 10, curY + 10, glide);
+        let focusY;
+        if (visH >= camH + marginY * 2) {
+          const minBound = Math.min(camH * 0.5, camH - visH * 0.5 + marginY);
+          const maxBound = Math.max(camH * 0.5, visH * 0.5 - marginY);
+          focusY = Math.max(minBound, Math.min(maxBound, lerp(camH * 0.5, rawY, 0.45)));
+        } else {
+          const minY = visH * 0.5 - marginY;
+          const maxY = Math.max(minY, camH - visH * 0.5 + marginY);
+          focusY = Math.max(minY, Math.min(maxY, Math.max(rowMidY - 24, Math.min(rowMidY + 24, rawY))));
+        }
+
+        let rx = Math.sin(t * 0.55) * 1.1;
+        let ry = Math.cos(t * 0.42) * 1.4;
+        let rot = Math.sin(t * 0.30) * 0.25;
+        let sx = Math.sin(t * 0.9) * 2.2 * resScale;
+        let sy = Math.cos(t * 0.75) * 2.0 * resScale;
 
         if (isOutro) {
-          const zOut = easeOutCubic(clamp01((t - (clipEnd - 2.6)) / 1.1));
+          const outOrigin = outroStart !== undefined ? outroStart : (clipEnd - 2.2);
+          const outLen = Math.max(0.35, clipEnd - outOrigin);
+          const zOut = easeOutCubic(clamp01((t - outOrigin) / Math.max(0.35, outLen * 0.75)));
           zoom = lerp(zoom, fitZoom, zOut);
           focusX = lerp(focusX, camW * 0.5, zOut);
           focusY = lerp(focusY, camH * 0.5, zOut);
-          rx = lerp(rx, 1.0, zOut);
-          ry = lerp(ry, -1.0, zOut);
+          rx = lerp(rx, 0.8, zOut);
+          ry = lerp(ry, -0.8, zOut);
           rot = lerp(rot, 0, zOut);
           sx = lerp(sx, 0, zOut);
           sy = lerp(sy, 0, zOut);
@@ -2913,11 +3208,22 @@
 
       function renderFrame(t) {
         if (!manifest) return;
+        const activeHostEl = getEl(VARIANT_HOSTS[activeVariant] || "host-vscode");
+        if (activeHostEl) {
+          activeHostEl.style.transform = "";
+          activeHostEl.style.transformOrigin = "";
+        }
         const energy = getEnergyAt(t);
         const pulse = getBeatPulse(t);
         const clipStart = manifest.track.clip_start || 0;
         const clipEnd = manifest.track.clip_end || manifest.track.duration_sec;
-        const isOutro = t >= clipEnd - 2.6;
+        const vocalEntries = codeEntries.filter((e) => !e.isHeader && !e.isFooter);
+        const lastVocalEnd = vocalEntries.length
+          ? Math.max(...vocalEntries.map((e) => e.speakEnd || e.start))
+          : clipStart;
+        const outroWin = Math.min(2.2, Math.max(0.65, (clipEnd - clipStart) * 0.16));
+        const outroStart = Math.max(clipEnd - outroWin, Math.min(clipEnd - 0.45, lastVocalEnd + 0.18));
+        const isOutro = (clipEnd - clipStart >= 5.0) && (t >= outroStart);
         const slug = toCamelSlug(manifest.track.title);
         const lang = ((manifest.art_direction && manifest.art_direction.motion && manifest.art_direction.motion.code_language) || "ts").toLowerCase();
         const ext = langExtension(lang);
@@ -2927,14 +3233,14 @@
         let lo = 0, hi = codeEntries.length - 1;
         while (lo < hi) {
           const mid = (lo + hi + 1) >> 1;
-          if (codeEntries[mid].start <= t) lo = mid; else hi = mid - 1;
+          const keyT = codeEntries[mid].leadStart !== undefined ? codeEntries[mid].leadStart : codeEntries[mid].start;
+          if (keyT <= t) lo = mid; else hi = mid - 1;
         }
         const activeIdx = lo;
         const activeEntry = codeEntries[activeIdx];
-        const speakEnd = activeEntry.speakEnd || activeEntry.end;
-        const lineSpan = Math.max(0.35, speakEnd - activeEntry.start);
-        const typeProg = clamp01((t - activeEntry.start) / lineSpan);
-        const activeChars = Math.max(1, Math.round(activeEntry.code.length * typeProg));
+        const activeChars = Math.max(1, computeSyncedCodeChars(activeEntry, t));
+        const activeLyricChars = Math.max(1, computeSyncedLyricChars(activeEntry, t));
+        const typeProg = clamp01(activeChars / Math.max(1, activeEntry.code.length));
 
         if (activeVariant === "vscode-cinema") {
           const winStart = isOutro ? Math.max(0, codeEntries.length - 8) : Math.max(0, activeIdx - 4);
@@ -2950,15 +3256,15 @@
             const isCurr = idx === activeIdx && !isOutro;
             const chars = idx < activeIdx ? entry.code.length : activeChars;
             const errWord = entry.diagnostic && entry.diagnostic.type === "err" ? entry.diagnostic.word : null;
-            const html = highlightSnippet(entry.code, chars, errWord);
+            const html = isCurr ? renderTypedCode(entry.code, chars, errWord) : highlightSnippet(entry.code, chars, errWord);
             const showDiag = entry.diagnostic && (idx < activeIdx || typeProg > 0.78);
             const diagHtml = showDiag ? `<span class="diag-pill ${entry.diagnostic.type}">${escapeHtml(entry.diagnostic.message)}</span>` : "";
-            rowsHtml.push(`<div class="vsc-row ${isCurr ? "active-line" : ""}"><span class="vsc-ln">${entry.ln}</span><span class="vsc-gutter ${entry.gutter}"></span><div class="vsc-code">${html}${isCurr ? '<span class="vsc-cursor"></span>' : ""}${diagHtml}</div></div>`);
+            rowsHtml.push(`<div class="vsc-row ${isCurr ? "active-line" : ""}"><span class="vsc-ln">${entry.ln}</span><span class="vsc-gutter ${entry.gutter}"></span><div class="vsc-code">${html}${diagHtml}</div></div>`);
           }
           document.getElementById("vsc-editor").innerHTML = rowsHtml.join("");
 
           if (isOutro) {
-            const outProg = clamp01((t - (clipEnd - 2.6)) / 2.2);
+            const outProg = clamp01((t - outroStart) / Math.max(0.35, clipEnd - outroStart));
             document.getElementById("vsc-term-lines").innerHTML = [
               `<span class="term-user">dev@lytune</span> <span class="term-cmd">$ git add ${slug}.${ext}</span>`,
               outProg > 0.25 ? `<span class="term-user">dev@lytune</span> <span class="term-cmd">$ git commit -m "feat: ${manifest.track.title.toLowerCase()}"</span>` : "",
@@ -2970,7 +3276,7 @@
             const lyricOut = activeEntry.text ? `▶ "${escapeHtml(activeEntry.text)}"` : `▶ ${escapeHtml(manifest.track.title)}`;
             document.getElementById("vsc-term-lines").innerHTML = `<span class="term-user">dev@lytune</span> <span class="term-cmd">$ lytune play --bpm=${Math.round(manifest.audio_analysis.bpm)}</span><span class="term-out">${lyricOut}  [${activeEntry.ln}/${codeEntries.length}]</span>`;
           }
-          applyMacroCamera("vscode-camera", activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd);
+          applyMacroCamera("vscode-camera", activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd, clipStart, outroStart);
 
         } else if (activeVariant === "git-diff-story") {
           const rows = [];
@@ -2988,13 +3294,14 @@
             const isCurr = realIdx === activeIdx && !isOutro;
             const chars = realIdx < activeIdx ? entry.code.length : activeChars;
             rows.push(`<div class="diff-row del"><span class="diff-sign">-</span><div class="diff-code">${escapeHtml(entry.diffOld)}</div></div>`);
-            rows.push(`<div class="diff-row add ${isCurr ? "curr" : ""}"><span class="diff-sign">+</span><div class="diff-code">${highlightSnippet(entry.code, chars, null)}${isCurr ? '<span class="vsc-cursor"></span>' : ""}</div></div>`);
+            const typedDiff = isCurr ? renderTypedCode(entry.code, chars, null) : highlightSnippet(entry.code, chars, null);
+            rows.push(`<div class="diff-row add ${isCurr ? "curr" : ""}"><span class="diff-sign">+</span><div class="diff-code">${typedDiff}</div></div>`);
           }
           document.getElementById("diff-editor").innerHTML = rows.join("");
           document.getElementById("diff-adds").textContent = `+${Math.max(1, activeIdx)}`;
           document.getElementById("diff-dels").textContent = `-${Math.max(1, activeIdx)}`;
           document.getElementById("diff-term-lines").innerHTML = `<span class="term-user">git diff</span> <span class="term-cmd">HEAD~1..HEAD -- ${slug}.${ext}</span><span class="term-out">commit 9a4f2c • ${manifest.track.artist} — ${manifest.track.title}</span>`;
-          applyMacroCamera("diff-camera", activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd);
+          applyMacroCamera("diff-camera", activeIdx, activeEntry, typeProg, t, pulse, isOutro, clipEnd, clipStart, outroStart);
 
         } else if (activeVariant === "terminal-cli-stream") {
           const visible = codeEntries.slice(Math.max(0, activeIdx - 5), activeIdx + 1);
@@ -3931,14 +4238,13 @@
           const prevEntry = activeIdx > 0 ? codeEntries[activeIdx - 1] : null;
           const prevLine = prevEntry && prevEntry.text ? `<div class="an-prev">${escapeHtml(prevEntry.text)}</div>` : "";
           const fullTxt = activeEntry.text || manifest.track.title;
-          const span = Math.max(0.35, activeEntry.end - activeEntry.start);
-          const lChars = Math.max(1, Math.min(fullTxt.length, Math.round(fullTxt.length * clamp01((t - activeEntry.start) / (span * 0.78)))));
+          const lChars = Math.max(1, Math.min(fullTxt.length, activeLyricChars));
           setHtmlKeyed("an-body", `${activeIdx}:${lChars}`, () => `${prevLine}<div class="an-curr">${escapeHtml(fullTxt.slice(0, lChars))}<span class="an-cursor"></span></div>`);
           setHtmlKeyed("an-code", `${activeIdx}:${activeChars}`, () => `<span class="s-cmt">// ${escapeHtml(activeEntry.code.trim().slice(0, activeChars))}</span>`);
           document.documentElement.style.setProperty("--cam-scale", (1 + pulse * 0.018).toFixed(4));
 
         } else if (activeVariant === "macro-cursor-zoom-type") {
-          const rows = codeEntries.slice(Math.max(0, activeIdx - 2), activeIdx + 2);
+          const rows = codeEntries.slice(Math.max(0, activeIdx - 2), activeIdx + 3);
           setHtmlKeyed("mtz-lines", `${activeIdx}:${activeChars}`, () => rows.map((e) => {
             const isCurr = e === activeEntry;
             const chars = e.ln < activeEntry.ln ? e.code.length : isCurr ? activeChars : 0;
@@ -3948,51 +4254,51 @@
           const rig = getEl("mtz-rig");
           const linesEl = getEl("mtz-lines");
           const winEl = rig ? rig.querySelector(".mtz-win") : null;
-          const vw = window.innerWidth || 1080;
-          const resScale = Math.min(1.0, vw / 820);
-          const zoom = (1.18 + Math.sin(typeProg * Math.PI) * 0.22 + pulse * 0.03) * resScale;
+          if (rig) rig.style.transform = "";
+          if (linesEl) linesEl.style.transform = "";
           const winW = winEl ? (winEl.clientWidth - 44 || 580) : 580;
           const caretEl = linesEl ? linesEl.querySelector(".mtz-caret") : null;
           const caretX = caretEl && linesEl ? offsetWithin(caretEl, linesEl).x + 10 : 120;
-          const innerPanX = Math.min(0, winW * 0.72 - caretX);
+          const innerPanX = Math.min(0, winW * 0.78 - caretX);
           if (linesEl) linesEl.style.transform = `translate3d(${innerPanX.toFixed(1)}px, 0, 0)`;
-          const rigW = rig ? (rig.offsetWidth || 680) : 680;
-          const maxShift = Math.max(0, (rigW * zoom - (vw - 44)) / (2 * zoom)) + 20 * Math.min(1, vw / 1080);
-          const rigPanX = Math.max(-maxShift, Math.min(maxShift, (0.32 - typeProg * 0.64) * 70 * Math.min(1, vw / 1080)));
-          if (rig) rig.style.transform = `translate3d(${rigPanX.toFixed(1)}px, 0, 0) scale(${zoom.toFixed(4)})`;
-          setText("mtz-zoom-pill", `ZOOM ${zoom.toFixed(2)}x`);
+          const targetZoom = isOutro ? 1.04 : (1.20 + Math.sin(clamp01(typeProg) * Math.PI) * 0.18 + pulse * 0.025) * (activeFx === "typing-zoom" ? 1.12 : 1);
+          const appliedZ = applyViewportCursorZoom(getEl("host-macrotype"), targetZoom, { selector: ".mtz-caret" });
+          setText("mtz-zoom-pill", `ZOOM ${appliedZ.toFixed(2)}x`);
 
         } else if (activeVariant === "google-search-zoom") {
           const txt = activeEntry.text || manifest.track.title;
-          const tChars = Math.max(1, Math.round(txt.length * Math.min(1, typeProg * 1.15)));
-          setHtmlKeyed("gs-query", `${activeIdx}:${tChars}`, () => `${escapeHtml(txt.slice(0, tChars))}<span class="vsc-cursor"></span>`);
+          const tChars = Math.max(1, Math.min(txt.length, activeLyricChars));
+          setHtmlKeyed("gs-query", `${activeIdx}:${tChars}`, () => `<span class="gs-query-inner">${escapeHtml(txt.slice(0, tChars))}<span class="vsc-cursor"></span></span>`);
           const nextE = codeEntries[activeIdx + 1];
           const prevE = codeEntries[Math.max(0, activeIdx - 1)];
           setHtmlKeyed("gs-suggest", `${activeIdx}`, () => `
             <div class="gs-item curr"><span>⌕</span><span>${escapeHtml(txt)}</span></div>
             <div class="gs-item"><span>⌕</span><span>${escapeHtml((nextE && nextE.text) || manifest.track.title)}</span></div>
             <div class="gs-item"><span>⌕</span><span>${escapeHtml((prevE && prevE.text) || manifest.track.artist)}</span></div>`);
-          setHtmlKeyed("gs-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}<span class="vsc-cursor"></span>`);
+          setHtmlKeyed("gs-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}`);
           const rig = getEl("gs-rig");
-          const vw = window.innerWidth || 1080;
-          const vwScale = Math.min(1, vw / 1080);
-          const panX = (0.32 - typeProg * 0.64) * 95 * vwScale;
-          const z = (1.12 + Math.sin(typeProg * Math.PI) * 0.20 + pulse * 0.03) * Math.min(1, vw / 820);
-          if (rig) rig.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0) scale(${z.toFixed(4)})`;
+          const qEl = getEl("gs-query");
+          const qInner = qEl ? qEl.querySelector(".gs-query-inner") : null;
+          if (rig) rig.style.transform = "";
+          if (qInner && qEl) {
+            qInner.style.transform = "";
+            const overflow = Math.max(0, qInner.scrollWidth - (qEl.clientWidth - 18));
+            if (overflow > 0) qInner.style.transform = `translate3d(${(-overflow).toFixed(1)}px, 0, 0)`;
+          }
+          const targetZ = isOutro ? 1.02 : (1.16 + Math.sin(clamp01(typeProg) * Math.PI) * 0.16 + pulse * 0.02) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          applyViewportCursorZoom(getEl("host-gsearch"), targetZ, { selector: "#gs-query .vsc-cursor" });
 
         } else if (activeVariant === "typewriter-carriage-zoom") {
           const prevE = activeIdx > 0 ? codeEntries[activeIdx - 1] : null;
           setText("twc-prev", prevE && prevE.text ? prevE.text : manifest.track.artist);
           const full = activeEntry.text || manifest.track.title;
-          const lChars = Math.max(1, Math.round(full.length * Math.min(1, typeProg * 1.1)));
+          const lChars = Math.max(1, Math.min(full.length, activeLyricChars));
           setHtmlKeyed("twc-curr", `${activeIdx}:${lChars}`, () => `${escapeHtml(full.slice(0, lChars))}<span class="twc-caret"></span>`);
           setHtmlKeyed("twc-foot", `${activeIdx}:${activeChars}`, () => `${escapeHtml(activeEntry.code.trim().slice(0, activeChars))}`);
           const paper = getEl("twc-paper");
-          const vw = window.innerWidth || 1080;
-          const vwScale = Math.min(1, vw / 1080);
-          const carriageX = (0.28 - typeProg * 0.56) * 85 * vwScale;
-          const bump = Math.sin(lChars * 2.4) * 1.5;
-          if (paper) paper.style.transform = `translate3d(${carriageX.toFixed(1)}px, ${bump.toFixed(1)}px, 0) scale(${((1.06 + pulse * 0.025) * Math.min(1, vw / 760)).toFixed(4)})`;
+          if (paper) paper.style.transform = "";
+          const targetZ = isOutro ? 1.02 : (1.14 + Math.sin(clamp01(typeProg) * Math.PI) * 0.12 + pulse * 0.02) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          applyViewportCursorZoom(getEl("host-carriage"), targetZ, { selector: ".twc-caret", jitterY: Math.sin(lChars * 2.4) * 1.2 });
 
         } else if (activeVariant === "whatsapp-dark-chat") {
           const prevE = activeIdx > 0 ? codeEntries[activeIdx - 1] : null;
@@ -4026,15 +4332,22 @@
 
         } else if (activeVariant === "arc-browser-url-zoom") {
           const txtSlug = (activeEntry.text || manifest.track.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-          const shown = txtSlug.slice(0, Math.max(1, Math.round(txtSlug.length * Math.min(1, typeProg * 1.15))));
-          setHtmlKeyed("arc-url", `${activeIdx}:${shown.length}`, () => `https://lytune.dev/<span>${escapeHtml(shown)}</span><span class="vsc-cursor"></span>`);
+          const lyricRatio = clamp01(activeLyricChars / Math.max(1, (activeEntry.text || manifest.track.title).length));
+          const shown = txtSlug.slice(0, Math.max(1, Math.round(txtSlug.length * lyricRatio)));
+          setHtmlKeyed("arc-url", `${activeIdx}:${shown.length}`, () => `<span class="arc-url-inner">https://lytune.dev/<span>${escapeHtml(shown)}</span><span class="vsc-cursor"></span></span>`);
           setText("arc-lyric", activeEntry.text || manifest.track.title);
-          setHtmlKeyed("arc-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}<span class="vsc-cursor"></span>`);
+          setHtmlKeyed("arc-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}`);
           const rig = getEl("arc-rig");
-          const vw = window.innerWidth || 1080;
-          const panX = (0.3 - typeProg * 0.6) * 85 * Math.min(1, vw / 1080);
-          const z = (1.06 + Math.sin(typeProg * Math.PI) * 0.16) * Math.min(1, vw / 760);
-          if (rig) rig.style.transform = `translate3d(${panX.toFixed(1)}px, 0, 0) scale(${z.toFixed(4)})`;
+          const urlEl = getEl("arc-url");
+          const urlInner = urlEl ? urlEl.querySelector(".arc-url-inner") : null;
+          if (rig) rig.style.transform = "";
+          if (urlInner && urlEl) {
+            urlInner.style.transform = "";
+            const overflow = Math.max(0, urlInner.scrollWidth - (urlEl.clientWidth - 18));
+            if (overflow > 0) urlInner.style.transform = `translate3d(${(-overflow).toFixed(1)}px, 0, 0)`;
+          }
+          const targetZ = isOutro ? 1.02 : (1.15 + Math.sin(clamp01(typeProg) * Math.PI) * 0.15 + pulse * 0.02) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          applyViewportCursorZoom(getEl("host-arcbar"), targetZ, { selector: "#arc-url .vsc-cursor" });
 
         } else if (activeVariant === "handycam-rec-viewfinder") {
           const z = 1.08 + energy * 0.6 + pulse * 0.35;
@@ -4073,16 +4386,20 @@
           document.documentElement.style.setProperty("--cam-scale", (1 + pulse * 0.022).toFixed(4));
 
         } else if (activeVariant === "sublime-minimap-zoom") {
-          const rows = codeEntries.slice(Math.max(0, activeIdx - 2), activeIdx + 2);
+          const rows = codeEntries.slice(Math.max(0, activeIdx - 2), activeIdx + 3);
           setHtmlKeyed("mmp-editor", `${activeIdx}:${activeChars}`, () => rows.map((e) => {
             const isCurr = e === activeEntry;
             const chars = e.ln < activeEntry.ln ? e.code.length : isCurr ? activeChars : 0;
-            return `<div class="mmp-row ${isCurr ? "curr" : ""}">${highlightSnippet(e.code.trim(), chars, null)}${isCurr ? '<span class="vsc-cursor"></span>' : ""}</div>`;
+            const content = isCurr ? renderTypedCode(e.code.trim(), chars, null) : highlightSnippet(e.code.trim(), chars, null);
+            return `<div class="mmp-row ${isCurr ? "curr" : ""}">${content}</div>`;
           }).join(""));
-          setHtmlKeyed("mmp-rail", `${activeIdx}`, () => Array.from({ length: 14 }, (_, i) => `<span class="mmp-mini ${i === 4 ? "active" : ""}" style="width:${36 + ((i * 19) % 58)}%;"></span>`).join(""));
+          const miniIdx = Math.min(13, Math.round((activeIdx / Math.max(1, codeEntries.length - 1)) * 13));
+          setHtmlKeyed("mmp-rail", `${activeIdx}:${miniIdx}`, () => Array.from({ length: 14 }, (_, i) => `<span class="mmp-mini ${i === miniIdx ? "active" : ""}" style="width:${36 + ((i * 19) % 58)}%;"></span>`).join(""));
           setText("mmp-pos", `Ln ${activeEntry.ln}, Col ${activeChars + 1}`);
           setText("mmp-lyric", activeEntry.text || manifest.track.title);
-          document.documentElement.style.setProperty("--cam-scale", (1.06 + Math.sin(typeProg * Math.PI) * 0.14 + pulse * 0.03).toFixed(4));
+          document.documentElement.style.setProperty("--cam-scale", "1");
+          const targetZ = isOutro ? 1.02 : (1.16 + Math.sin(clamp01(typeProg) * Math.PI) * 0.16 + pulse * 0.025) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          applyViewportCursorZoom(getEl("host-minimap"), targetZ, { selector: "#mmp-editor .vsc-cursor" });
 
         } else if (activeVariant === "kinetic-crash-zoom") {
           const ctr = getEl("cz-center");
@@ -4120,19 +4437,26 @@
           setHtmlKeyed("ret-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}<span class="vsc-cursor"></span>`);
 
         } else if (activeVariant === "figma-infinite-canvas") {
-          const z = 1.2 + Math.sin(typeProg * Math.PI) * 0.44 + pulse * 0.06;
-          setText("fgz-pill", `${Math.round(z * 100)}%`);
+          const targetZ = isOutro ? 1.02 : (1.14 + Math.sin(clamp01(typeProg) * Math.PI) * 0.16 + pulse * 0.025) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          setText("fgz-pill", `${Math.round(targetZ * 100)}%`);
           const bd = getEl("fgz-board");
-          if (bd) bd.style.transform = `translate3d(${((0.3 - typeProg * 0.6) * 55).toFixed(1)}px, 0, 0) scale(${(0.94 + Math.sin(typeProg * Math.PI) * 0.12).toFixed(4)})`;
+          if (bd) bd.style.transform = "";
           setText("fgz-lyric", activeEntry.text || manifest.track.title);
           setHtmlKeyed("fgz-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}<span class="vsc-cursor"></span>`);
+          document.documentElement.style.setProperty("--cam-scale", "1");
+          applyViewportCursorZoom(getEl("host-figzoom"), targetZ, { selector: "#fgz-code .vsc-cursor" });
 
         } else if (activeVariant === "ai-slash-command-zoom") {
-          setText("slc-typed", ` --line=${activeEntry.ln}`);
-          setText("slc-out", activeEntry.text || manifest.track.title);
-          setHtmlKeyed("slc-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}<span class="vsc-cursor"></span>`);
+          const txt = activeEntry.text || manifest.track.title;
+          const argLen = Math.max(1, Math.min(txt.length, activeLyricChars));
+          setText("slc-typed", ` --say="${txt.slice(0, argLen)}"`);
+          setText("slc-out", txt);
+          setHtmlKeyed("slc-code", `${activeIdx}:${activeChars}`, () => `${highlightSnippet(activeEntry.code.trim(), activeChars, null)}`);
           const card = getEl("slc-card");
-          if (card) card.style.transform = `scale(${(1.04 + Math.sin(typeProg * Math.PI) * 0.16 + pulse * 0.03).toFixed(4)})`;
+          if (card) card.style.transform = "";
+          document.documentElement.style.setProperty("--cam-scale", "1");
+          const targetZ = isOutro ? 1.02 : (1.15 + Math.sin(clamp01(typeProg) * Math.PI) * 0.16 + pulse * 0.025) * (activeFx === "typing-zoom" ? 1.10 : 1);
+          applyViewportCursorZoom(getEl("host-slashcmd"), targetZ, { selector: ".slc-prompt .vsc-cursor" });
 
         } else if (activeVariant === "instant-polaroid-frame") {
           const card = getEl("inf-card");
@@ -4273,7 +4597,7 @@
           document.documentElement.style.setProperty("--cam-scale", (1 + pulse * 0.018).toFixed(4));
         }
 
-        applyGlobalFx(t, typeProg, activeChars, pulse, energy);
+        applyGlobalFx(t, typeProg, activeChars, pulse, energy, isOutro, clipEnd, outroStart);
       }
 
       async function boot() {
