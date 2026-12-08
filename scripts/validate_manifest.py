@@ -213,6 +213,16 @@ def sync_skill_md(repo_root: Path) -> tuple[bool, str]:
         old_txt,
     )
     new_txt = re.sub(
+        r"ALL \(\d+ Variants -> ZIP\)",
+        f"ALL ({nv} Variants -> ZIP)",
+        new_txt,
+    )
+    new_txt = re.sub(
+        r"currently \d+ variants × \d+ themes × \d+ FX",
+        f"currently {nv} variants × {nt} themes × {nf} FX",
+        new_txt,
+    )
+    new_txt = re.sub(
         r"Gradio 4/5/6 Web Studio \([^)]+\)",
         f"Gradio 4/5/6 Web Studio ({nv} variants / ALL->ZIP, {nt} themes, {nf} FX, live logs, 413 Gofile fallback)",
         new_txt,

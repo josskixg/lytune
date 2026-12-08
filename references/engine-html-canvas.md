@@ -1,9 +1,9 @@
-# HTML5 Studio Multi-Variant Engine (90 Variants × 30 Themes × 8 FX)
+# HTML5 Studio Multi-Variant Engine (110 Variants × 40 Themes × 8 FX)
 
-The renderer in `assets/templates/html-studio/` (`index.html` + `styles.css`) renders all **90 layout variants**, **30 color themes**, and **8 universal Camera & Frame FX overlays** from a single `song_manifest.json`:
+The renderer in `assets/templates/html-studio/` (`index.html` + `styles.css`) renders all **110 layout variants**, **40 color themes**, and **8 universal Camera & Frame FX overlays** from a single `song_manifest.json` (with a built-in native `Pillow` + `FFmpeg` fallback in `scripts/render_html_to_mp4.py --renderer auto` when Chromium/Playwright is unavailable in sandboxed containers):
 
 1. **URL & Manifest Overrides (`boot()`)**:
-   - `?variant=<id>` (any of 90 IDs in `assets/variants.json`), `?theme=<id>` (loaded dynamically from `themes.json`), and `?fx=<mode>` (`none`, `typing-zoom`, `keystroke-shake`, `beat-punch`, `gimbal-3d`, `rec-viewfinder`, `iphone-frame`, `cinema-239`).
+   - `?variant=<id>` (any of 110 IDs in `assets/variants.json`), `?theme=<id>` (loaded dynamically from `themes.json`), and `?fx=<mode>` (`none`, `typing-zoom`, `keystroke-shake`, `beat-punch`, `gimbal-3d`, `rec-viewfinder`, `iphone-frame`, `cinema-239`).
    - At `boot()`, inactive `.variant-host` nodes are pruned from the DOM (keeping only the active host) and Google Fonts load solely for the active theme's `primary_font` and `accent_font`.
 2. **Code-Cinema & Zoom-Typing Modes** (`vscode-cinema`, `git-diff-story`, `macro-cursor-zoom-type`, `google-search-zoom`, `typewriter-carriage-zoom`, `arc-browser-url-zoom`, `sublime-minimap-zoom`):
    - Types `line.code_line` in sync with `(line.start -> line.speak_end)`, highlights syntax tokens (`s-kw`, `s-fn`, `s-id`, `s-prop`, `s-str`, `s-cmt`), and drives perspective 3D gimbal or horizontal cursor-tracking pan/zoom transforms.

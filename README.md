@@ -234,18 +234,18 @@ lytune/
 ├── README.md                         # Dokumentasi & visual showcase
 ├── lytune_colab.ipynb                # Notebook Google Colab (auto-clone repo)
 ├── docs/
-│   └── variants_showcase.png         # Grid preview 90 varian visual
+│   └── variants_showcase.png         # Grid preview 110 varian visual
 ├── scripts/
-│   ├── acquire_audio.py              # Input MP3 lokal / auto-search LRCLIB + yt-dlp/iTunes
-│   ├── parse_lrc.py                  # Parser LRC ke token kata & speak_end vokal
-│   ├── analyze_audio.py              # Analisis BPM/energi + O(N) 30s peak window
-│   ├── sync_lyrics.py                # Audit, offset/anchor, repace & Whisper GPU align
+│   ├── acquire_audio.py              # Input MP3 lokal / --url / auto-search LRCLIB + yt-dlp/iTunes
+│   ├── parse_lrc.py                  # Parser LRC & teks polos ke token kata + speak_end vokal
+│   ├── analyze_audio.py              # Analisis BPM/energi + O(N) 30s peak + beat auto-phrases
+│   ├── sync_lyrics.py                # Audit, offset/anchor, repace, --energy-align offline & Whisper GPU
 │   ├── validate_manifest.py          # Validasi JSON Schema, kontras, & --sync-skill-md / --check-catalogs
-│   ├── render_html_to_mp4.py         # CDP fast Playwright (Vulkan/EGL + multi-worker) + FFmpeg NVENC/libx264
-│   └── render_variants.py            # Parallel batch compiler 90 varian 30 detik
+│   ├── render_html_to_mp4.py         # CDP fast Playwright (Vulkan/EGL + multi-worker) & Pillow+FFmpeg offline fallback
+│   └── render_variants.py            # Parallel batch compiler 110 varian 30 detik
 ├── assets/
-│   ├── variants.json                 # Katalog 90 varian layout visual
-│   ├── themes.json                   # Katalog 30 tema warna & syntax palette
+│   ├── variants.json                 # Katalog 110 varian layout visual
+│   ├── themes.json                   # Katalog 40 tema warna & syntax palette
 │   ├── manifest.schema.json          # JSON Schema resmi song_manifest.json
 │   └── templates/
 │       ├── html-studio/              # Multi-variant HTML5/CSS/Canvas studio engine

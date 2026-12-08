@@ -27,18 +27,44 @@ If the user asks you to **install** or **update** Lytune (or pasted `https://raw
 
 ---
 
+## Sandboxed & Offline Agent Execution Rules (Zero-Network & Zero-Chromium Ready)
+
+Sandboxed containers (such as Claude.ai, ChatGPT/Codex, or isolated Linux VMs) often allow `github.com` while blocking `soundcloud.com`, `lrclib.net`, `itunes.apple.com`, `youtube.com`, HuggingFace Whisper downloads, and Playwright Chromium binaries. **Follow these rules so the pipeline NEVER stalls:**
+
+1. **URL or Song Search in a Sandbox (`acquire_audio.py`)**:
+   - Accept local files (`--input <file>`), direct URLs (`--url <soundcloud/youtube/tiktok_url>`), or search queries (`--query "Artist - Title"`).
+   - If `acquire_audio.py` exits with code `2` (`"status": "audio_unavailable_offline"`), the sandbox firewall blocked external downloads. Ask the user **once** to upload an audio file (`.mp3`/`.m4a`/`.wav`) — OR offer `lytune_colab.ipynb` — and **never refuse or ask for manual timestamping as a blocker**.
+2. **Never Block Once an Audio File Exists (Upload / Local File)**:
+   - As soon as you have an audio file, **immediately complete the render** using the offline-safe pipeline:
+     - `acquire_audio.py --input <file>` auto-extracts ID3/MP4 `title`, `artist`, `cover.jpg`, and embedded lyrics offline via `ffprobe` (returns exit code `0` even when LRCLIB is unreachable).
+     - `analyze_audio.py --audio <audio>` auto-reads extracted metadata & cover art, accepts `.lrc` **or** untimed plain-text `.txt` directly via `--lyrics`, and—if no lyrics exist (e.g., TikTok DJ remix / instrumental / blocked LRCLIB & HuggingFace)—**automatically generates beat- and vocal-onset-locked title/drop hook choreography (`4–8` synced phrases + semantic `code_line` + `diagnostic`)** inside the peak 30s window!
+     - `sync_lyrics.py <manifest> --whisper-align --audio <audio> --repace` automatically falls back to offline `--energy-align` (FFmpeg `280Hz–3400Hz` vocal-formant alignment) whenever `faster-whisper`/`whisper` is missing or HuggingFace is blocked. Pass `--energy-align` directly when offline.
+     - `render_html_to_mp4.py --renderer auto` uses Playwright Chromium when available and **automatically falls back to the built-in native `Pillow` + `FFmpeg` renderer** (with a pure-FFmpeg waveform fallback if `Pillow` is absent) whenever Playwright or Chromium is unavailable.
+3. **4-Command Universal Recipe (Works Offline in Sandboxes AND Locally)**:
+```bash
+python scripts/acquire_audio.py --input "./uploaded.mp3" --out ./workspace/media
+python scripts/analyze_audio.py --audio ./workspace/media/audio.mp3 --variant vscode-cinema --theme vscode-neon-tokyo --aspect 9:16 --clip-duration 30 --out ./workspace/song_manifest.json
+python scripts/sync_lyrics.py ./workspace/song_manifest.json --whisper-align --audio ./workspace/media/audio.mp3 --repace --audit
+python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio --manifest ./workspace/song_manifest.json --audio ./workspace/media/audio.mp3 --out ./workspace/final_30s.mp4 --fx typing-zoom --renderer auto
+```
+*(Works directly against `assets/templates/html-studio` without copying files first—`song_manifest.json`, `themes.json`, and `cover.jpg` are served virtually in memory!)*
+
+---
+
 ## Flexible Decision Tree
 
 1. **Execution Environment**:
-   - **Local Machine**: Run the Python CLI scripts directly (`ffmpeg` + `playwright` + `numpy`) with parallel Chromium sharding (`--workers`), hardware NVENC/libx264, and `--fx` camera/frame overlays.
-   - **Google Colab / Cloud Linux VM**: Use [lytune_colab.ipynb](./lytune_colab.ipynb) or [scripts/colab_ui.py](./scripts/colab_ui.py) (Gradio Web Studio). Auto-enables `--no-sandbox` on Linux/Colab, locks `channel="chromium"` (`chrome-for-testing`) + `VK_ICD_FILENAMES` Vulkan GPU rasterization on T4/L4, detects CUDA GPU (`float16`) for `faster-whisper`, encodes with `h264_nvenc`, streams `ALL (90 Variants -> ZIP)` batch builds, shows a live GPU/pipeline log, and handles large MP4/ZIP uploads (`max_file_size="2gb"` + streaming Gofile fallback fixing HTTP `413 File Too Large`).
+   - **Local Machine / Cloud Sandbox**: Run the Python CLI scripts directly! Uses Playwright Chromium (`ffmpeg` + `playwright` + `numpy`) when available, and automatically switches to built-in `Pillow` + `FFmpeg` when headless Chromium isn't installed.
+   - **Google Colab / Cloud Linux VM**: Use [lytune_colab.ipynb](./lytune_colab.ipynb) or [scripts/colab_ui.py](./scripts/colab_ui.py) (Gradio Web Studio). Auto-enables `--no-sandbox` on Linux/Colab, locks `channel="chromium"` (`chrome-for-testing`) + `VK_ICD_FILENAMES` Vulkan GPU rasterization on T4/L4, detects CUDA GPU (`float16`) for `faster-whisper`, encodes with `h264_nvenc`, streams `ALL (110 Variants -> ZIP)` batch builds, shows a live GPU/pipeline log, and handles large MP4/ZIP uploads (`max_file_size="2gb"` + streaming Gofile fallback fixing HTTP `413 File Too Large`).
    - **Zero-Install Browser Studio**: Use `docs/index.html` (GitHub Pages) for pure client-side `Canvas2D` + WebAudio + `MediaRecorder` rendering to PNG frames and MP4/WebM videos using the user's own GPU/CPU.
    - **Modular React Video Codebase**: Copy and render `assets/templates/remotion-starter/` via Remotion.
 
 2. **Audio & Lyric Input Modes**:
-   - **Local Audio (`.mp3`/`.wav`/`.m4a`/`.flac`)**: Pass `--input <file>` to `acquire_audio.py`. Optionally pass `--query "<Artist - Title>"` to fetch matching `.lrc` from LRCLIB.
+   - **Local Audio (`.mp3`/`.wav`/`.m4a`/`.flac`)**: Pass `--input <file>` to `acquire_audio.py`. Optionally pass `--query "<Artist - Title>"` to fetch matching `.lrc` from LRCLIB (continues offline if blocked).
+   - **Direct URL (SoundCloud / YouTube / TikTok / Audio URL)**: Pass `--url <url>` to `acquire_audio.py` (uses `yt-dlp` when network allows; exits `2` cleanly if sandbox blocks).
    - **Auto-Search ("Dicariin")**: Pass `--query "<Artist - Title>"` to fetch synced `.lrc` via LRCLIB and audio via `yt-dlp` (with iTunes 30s preview fallback).
-   - **Custom / Pasted Lyrics**: If no `.lrc` exists or the user provides custom lines, write a `.lrc` (or inject lines into `song_manifest.json`) and align with `sync_lyrics.py --whisper-align` or `--anchor-line`.
+   - **Custom / Pasted Lyrics**: Write untimed plain text (`plain.txt`) OR `.lrc` and pass it directly to `parse_lrc.py` OR directly to `analyze_audio.py --lyrics plain.txt`, then calibrate with `sync_lyrics.py --energy-align` (offline) or `--whisper-align`.
+   - **No Lyrics / DJ Remix**: Omit `--lyrics`; `analyze_audio.py` generates beat-locked title & drop choreography automatically (disable with `--no-auto-phrases`).
    - **Photo & Cover Art Mode (`--photo`)**: Pass `--photo <image>` to `analyze_audio.py`, `render_html_to_mp4.py`, or `render_variants.py` (or upload in Colab UI / Browser Studio) for photo-first Wrapped, Lockscreen, Magazine, Polaroid, Vinyl, and VHS layouts. If omitted, `acquire_audio.py` auto-extracts embedded MP3 cover art (`cover.jpg`) or falls back to a procedural aura gradient.
 
 3. **Duration & Aspect Ratio**:
@@ -183,31 +209,34 @@ If the user asks you to **install** or **update** Lytune (or pasted `https://raw
 # Auto-search song + synced .lrc
 python scripts/acquire_audio.py --query "Hindia - Evaluasi" --out ./workspace/media
 
-# Or use local MP3 + lookup matching .lrc
-python scripts/acquire_audio.py --input "./lagu.mp3" --query "Hindia - Evaluasi" --out ./workspace/media
+# Or download directly from SoundCloud / YouTube / TikTok / direct audio URL
+python scripts/acquire_audio.py --url "https://soundcloud.com/..." --out ./workspace/media
+
+# Or use local/uploaded MP3 (auto-extracts ID3 title/artist/cover/lyrics offline; optional --query for LRCLIB)
+python scripts/acquire_audio.py --input "./lagu.mp3" --out ./workspace/media
 ```
 
 ### Phase 2: Analyze Audio, Build Manifest & Calibrate Vocal Sync
 
 ```bash
-# 1. Parse .lrc into word-level tokens with natural vocal `speak_end`
+# 1. Optional: parse .lrc OR untimed plain-text .txt into word-level tokens
 python scripts/parse_lrc.py --lrc ./workspace/media/lyrics.lrc --out ./workspace/lyrics_tokens.json
 
 # 2. Extract BPM, beats, energy envelope & auto-pick best 30s chorus window
+#    Note: --lyrics accepts tokens JSON, .lrc, or plain .txt; omit --lyrics for beat-locked auto-phrases!
+#    --title and --artist auto-fill from acquisition_meta.json / MP3 ID3 tags when omitted.
 python scripts/analyze_audio.py \
   --audio ./workspace/media/audio.mp3 \
-  --lyrics ./workspace/lyrics_tokens.json \
-  --title "Evaluasi" --artist "Hindia" \
   --theme vscode-neon-tokyo --variant vscode-cinema \
   --aspect 9:16 --clip-duration 30 \
   --out ./workspace/song_manifest.json
 
 # 3. Calibrate & verify audio-lyric sync (CRITICAL: prevents drift & slow typing across pauses)
-python scripts/sync_lyrics.py ./workspace/song_manifest.json --repace --audit
+python scripts/sync_lyrics.py ./workspace/song_manifest.json --whisper-align --audio ./workspace/media/audio.mp3 --repace --audit
 
-# Optional: fix intro/preview offset OR force-align vocals via faster-whisper (auto GPU on Colab)
+# Optional: offline FFmpeg vocal-formant aligner OR manual anchor line shift
+# python scripts/sync_lyrics.py ./workspace/song_manifest.json --energy-align --audio ./workspace/media/audio.mp3 --audit
 # python scripts/sync_lyrics.py ./workspace/song_manifest.json --anchor-line 0 --anchor-time 2.20 --repace
-# python scripts/sync_lyrics.py ./workspace/song_manifest.json --whisper-align --audio ./workspace/media/audio.mp3 --repace
 
 # 4. Validate schema & WCAG contrast
 python scripts/validate_manifest.py ./workspace/song_manifest.json
@@ -237,14 +266,14 @@ python scripts/render_html_to_mp4.py \
   --audio ./workspace/studio/audio.mp3 \
   --out ./workspace/keyframes --keyframes-only
 
-# Render single 30s MP4 (fast in-memory JPEG image2pipe -> H.264/NVENC + AAC; supports --fx & Vulkan auto-probe)
+# Render single 30s MP4 (--renderer auto uses Chromium when installed and falls back to Pillow+FFmpeg offline)
 python scripts/render_html_to_mp4.py \
   --studio-dir ./workspace/studio \
   --manifest ./workspace/studio/song_manifest.json \
   --audio ./workspace/studio/audio.mp3 \
   --out ./workspace/final_30s.mp4 \
   --width 1080 --height 1920 --fps 30 --max-duration 30 \
-  --fx typing-zoom --hwaccel auto --chromium-gl auto --workers 0
+  --fx typing-zoom --renderer auto --hwaccel auto --chromium-gl auto --workers 0
 
 # Or batch-compile multiple 30s variant:theme combos at once
 python scripts/render_variants.py \

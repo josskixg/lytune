@@ -14,9 +14,11 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -364,6 +366,9 @@ def whisper_align(manifest: dict[str, Any], audio_path: Path, model_size: str = 
         except ImportError:
             print("[warn] Whisper not installed; skipping Whisper sync.", file=sys.stderr)
             return False
+        except Exception as exc:
+            print(f"[warn] openai-whisper failed ({exc}); skipping Whisper sync.", file=sys.stderr)
+            return False
 
     if not spoken_words:
         print("[warn] Whisper returned no spoken words (instrumental or silent); keeping existing lyrics.", file=sys.stderr)
@@ -434,6 +439,171 @@ def whisper_align(manifest: dict[str, Any], audio_path: Path, model_size: str = 
     return True
 
 
+def _decode_vocal_envelope_40hz(audio_path: Path, clip_start: float, clip_end: float) -> tuple[list[float], list[float]] | None:
+    """Decode 280-3400Hz vocal formant band via FFmpeg into 40Hz (25ms) normalized RMS envelope."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or not audio_path.exists():
+        return None
+    sr = 16000
+    hop = sr // 40  # 25ms
+    clip_dur = max(0.5, clip_end - clip_start)
+    try:
+        res = subprocess.run(
+            [
+                ffmpeg,
+                "-v",
+                "error",
+                "-nostdin",
+                "-ss",
+                f"{clip_start:.3f}",
+                "-t",
+                f"{clip_dur:.3f}",
+                "-i",
+                str(audio_path),
+                "-vn",
+                "-af",
+                "highpass=f=280,lowpass=f=3400",
+                "-f",
+                "f32le",
+                "-ac",
+                "1",
+                "-ar",
+                str(sr),
+                "-",
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        raw_len = len(res.stdout) - (len(res.stdout) % 4)
+        if raw_len < hop * 4:
+            return None
+        try:
+            import numpy as np  # type: ignore
+
+            y = np.frombuffer(res.stdout[:raw_len], dtype=np.float32)
+            n_frames = len(y) // hop
+            frames = y[: n_frames * hop].reshape(n_frames, hop)
+            rms = np.sqrt(np.mean(frames * frames, axis=1)).tolist()
+        except ImportError:
+            samples = struct.unpack(f"<{raw_len // 4}f", res.stdout[:raw_len])
+            n_frames = len(samples) // hop
+            rms = []
+            for f_i in range(n_frames):
+                seg = samples[f_i * hop : (f_i + 1) * hop]
+                rms.append(math.sqrt(sum(v * v for v in seg) / len(seg)))
+        peak = max(rms) if rms else 1.0
+        peak = peak if peak > 1e-6 else 1.0
+        norm_rms = [float(v / peak) for v in rms]
+        times = [clip_start + i * (hop / float(sr)) for i in range(len(norm_rms))]
+        return times, norm_rms
+    except Exception:
+        return None
+
+
+def energy_align(manifest: dict[str, Any], audio_path: Path) -> bool:
+    """Offline vocal-formant (280-3400Hz) onset & burst alignment using FFmpeg only."""
+    lines = manifest.get("lyrics", [])
+    if not lines:
+        return False
+
+    track = manifest.get("track", {})
+    duration = float(track.get("duration_sec", 30.0) or 30.0)
+    clip_start = max(0.0, float(track.get("clip_start", 0.0) or 0.0))
+    clip_end = float(track.get("clip_end", duration) or duration)
+    if clip_end <= clip_start:
+        clip_start, clip_end = 0.0, duration
+
+    # Focus on lines overlapping the active clip window; if none do, map all lines into it
+    active_idxs = [
+        i
+        for i, ln in enumerate(lines)
+        if float(ln.get("end", 0.0)) > clip_start + 0.05 and float(ln.get("start", 0.0)) < clip_end - 0.05
+    ]
+    if not active_idxs:
+        active_idxs = list(range(len(lines)))
+        span = max(len(lines) * 1.1, clip_end - clip_start)
+        step = span / len(lines)
+        for pos, i in enumerate(active_idxs):
+            lines[i]["start"] = round(clip_start + pos * step, 3)
+            lines[i]["end"] = round(min(clip_end, clip_start + (pos + 1) * step), 3)
+
+    env = _decode_vocal_envelope_40hz(audio_path, clip_start, clip_end)
+    if env is not None:
+        times, rms = env
+        flux = [0.0] + [max(0.0, rms[j] - rms[j - 1]) for j in range(1, len(rms))]
+        noise_floor = max(0.08, (sum(rms) / max(1, len(rms))) * 0.45)
+
+        prev_speak_end = clip_start
+        for k_pos, li in enumerate(active_idxs):
+            line = lines[li]
+            nominal_s = max(clip_start, float(line["start"]))
+            next_nom = float(lines[active_idxs[k_pos + 1]]["start"]) if k_pos + 1 < len(active_idxs) else clip_end
+            lo_bound = max(clip_start, prev_speak_end + 0.06, nominal_s - 0.65)
+            hi_bound = min(clip_end - 0.40, next_nom - 0.45, nominal_s + 0.65)
+            if hi_bound > lo_bound:
+                best_t = nominal_s
+                best_score = -1.0
+                for t_val, f_val, r_val in zip(times, flux, rms):
+                    if lo_bound <= t_val <= hi_bound:
+                        dist_pen = abs(t_val - nominal_s) * 0.12
+                        score = (f_val * 0.72 + r_val * 0.28) - dist_pen
+                        if score > best_score:
+                            best_score = score
+                            best_t = t_val
+                line["start"] = round(best_t, 3)
+
+            # Estimate vocal burst end within [start + min_nat, min(next_bound, start + max_nat)]
+            words = line.get("words", [])
+            if not words:
+                words = [{"text": tok, "start": line["start"], "end": line["end"], "emphasis": False} for tok in (line.get("text") or "").split()]
+            syls = [estimate_syllables(w["text"]) for w in words] or [2]
+            nat_dur = max(0.95, sum(syls) * 0.30 + 0.30)
+            upper_end = min(clip_end, float(lines[active_idxs[k_pos + 1]]["start"]) if k_pos + 1 < len(active_idxs) else clip_end)
+            burst_end = min(upper_end, line["start"] + nat_dur)
+
+            # Refine burst end by finding sustained vocal dip (>175ms below noise floor) after start + 0.55s
+            silence_run = 0
+            for t_val, r_val in zip(times, rms):
+                if t_val < line["start"] + 0.55:
+                    continue
+                if t_val >= min(upper_end, line["start"] + nat_dur * 1.15):
+                    break
+                if r_val < noise_floor:
+                    silence_run += 1
+                    if silence_run >= 7:  # 175ms @ 40Hz
+                        burst_end = max(line["start"] + 0.55, t_val - 0.12)
+                        break
+                else:
+                    silence_run = 0
+
+            speak_span = max(0.40, min(burst_end - line["start"], max(0.45, (upper_end - line["start"]) * 0.94)))
+            weights = [
+                (estimate_syllables(w["text"]) + 0.25 * len(w["text"])) for w in words
+            ]
+            # Modulate word span mildly by local vocal energy inside word slice
+            total_w = sum(weights) or 1.0
+            cursor = float(line["start"])
+            for w, wt in zip(words, weights):
+                wdur = speak_span * (wt / total_w)
+                w["start"] = round(cursor, 3)
+                w["end"] = round(min(upper_end, max(cursor + 0.07, cursor + wdur)), 3)
+                cursor = w["end"]
+            line["words"] = words
+            line["speak_end"] = round(words[-1]["end"], 3) if words else round(line["start"] + speak_span, 3)
+            prev_speak_end = float(line["speak_end"])
+
+    # Normalize sequential line end boundaries across entire manifest and repace safely
+    duration = _ensure_manifest_duration(manifest, lines)
+    for i, line in enumerate(lines):
+        next_start = float(lines[i + 1]["start"]) if i + 1 < len(lines) else duration
+        line["end"] = round(min(duration, max(float(line["start"]) + 0.35, next_start)), 3)
+        if "speak_end" in line:
+            line["speak_end"] = round(min(float(line["end"]), max(float(line["start"]) + 0.25, float(line["speak_end"]))), 3)
+    if env is None:
+        repace_vocals(manifest)
+    return True
+
+
 def audit_manifest(manifest: dict[str, Any]) -> None:
     """Print human-readable timing table and highlight potential sync issues."""
     track = manifest.get("track", {})
@@ -462,8 +632,9 @@ def main() -> int:
     parser.add_argument("--anchor-line", type=int, help="Line index to lock onto --anchor-time.")
     parser.add_argument("--anchor-time", type=float, help="Target timestamp in seconds for --anchor-line.")
     parser.add_argument("--repace", action="store_true", help="Clamp speak_end and word timings to natural vocal pace.")
-    parser.add_argument("--whisper-align", action="store_true", help="Force-align lyrics using faster-whisper/whisper.")
-    parser.add_argument("--audio", type=Path, help="Audio path (required with --whisper-align).")
+    parser.add_argument("--whisper-align", action="store_true", help="Force-align lyrics using faster-whisper/whisper (auto-falls back to --energy-align offline).")
+    parser.add_argument("--energy-align", action="store_true", help="Offline FFmpeg vocal-formant (280-3400Hz) phrase & word alignment.")
+    parser.add_argument("--audio", type=Path, help="Audio path (required with --whisper-align or --energy-align).")
     parser.add_argument("--model", type=str, default="base", help="Whisper model size (tiny/base/small).")
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"], help="Whisper compute device.")
     parser.add_argument("--out", type=Path, help="Output manifest path (defaults to in-place overwrite).")
@@ -499,6 +670,7 @@ def main() -> int:
         modified = True
 
     whisper_ok = False
+    energy_ok = False
     if args.whisper_align:
         if not args.audio or not args.audio.exists():
             print("[error] Provide valid --audio path for --whisper-align.", file=sys.stderr)
@@ -507,10 +679,23 @@ def main() -> int:
             print("[sync] Whisper forced alignment completed.")
             whisper_ok = True
             modified = True
+        elif manifest.get("lyrics") and energy_align(manifest, args.audio):
+            print("[sync] Whisper unavailable/offline -> aligned lyrics to vocal-formant energy via FFmpeg.")
+            energy_ok = True
+            modified = True
         else:
             print("[whisper] Skipped or no vocals detected; keeping existing timings.")
 
-    if args.repace and not whisper_ok:
+    if args.energy_align and not whisper_ok and not energy_ok:
+        if not args.audio or not args.audio.exists():
+            print("[error] Provide valid --audio path for --energy-align.", file=sys.stderr)
+            return 1
+        if energy_align(manifest, args.audio):
+            print("[sync] Offline vocal-formant energy alignment completed.")
+            energy_ok = True
+            modified = True
+
+    if args.repace and not whisper_ok and not energy_ok:
         repace_vocals(manifest)
         print("[sync] Repaced vocal speak_end & word slots.")
         modified = True
