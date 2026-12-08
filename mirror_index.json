@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "chunk_bytes": 18874368,
+  "wheels": [
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 4178342,
+      "sha256": "951089b6710bf38cba2e5a6ba2d1a7f9fd27819c981a028f1a66583759aa11be"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "size": 4672417,
+      "sha256": "9b2f6187ad8d3d49565fe5e0acc60060126cc8c2ac6feedbad75d1bc46c16f74"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp311-cp311-macosx_11_0_arm64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp311-cp311-macosx_11_0_arm64.whl",
+      "size": 4179002,
+      "sha256": "4a10b4f9c99123eb6515a98cc972f354d2455884af19856b82cd1c0d6ab2602f"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 4179573,
+      "sha256": "3fd5ce38397f27e1173423f82f14089da2f61a45b2f1fb307a943765f5c56b3e"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "size": 4673602,
+      "sha256": "a70839d9a1f569e1e5424f27ed01a32133d658beae4cd1459eb39de1e0483bba"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp311-cp311-win_amd64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp311-cp311-win_amd64.whl",
+      "size": 1374701,
+      "sha256": "539fbdc7de1348f16c1fb18802a025bf07340b5f7de1699ff8f7cb60be063145"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp312-cp312-macosx_11_0_arm64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp312-cp312-macosx_11_0_arm64.whl",
+      "size": 4180193,
+      "sha256": "d929d69b9c9b960114eee2d7ee4a5ec4a3553bcace173c155d951f94f5c835c8"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 4179842,
+      "sha256": "2f28d7543173082c9d953314ce752588d87a1a2f59a7da440422530480cb4b6a"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "size": 4675850,
+      "sha256": "973eafb3c27f4bc67f5e13f92491f91cee4ae0dd2d50c1b19c610f34c9ded9d8"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp312-cp312-win_amd64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp312-cp312-win_amd64.whl",
+      "size": 1376077,
+      "sha256": "73a7233a462926ef86aa8d943e1071c2a087a21f78feff16c629385385ab475a"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp313-cp313-macosx_11_0_arm64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp313-cp313-macosx_11_0_arm64.whl",
+      "size": 4180269,
+      "sha256": "bb91f597d5f03f9a0acd97bc02c8e4aaf22e1499ed4439fb2456ea96ae1564c6"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 4179826,
+      "sha256": "28e0499f88354abbc2c5e60e4e645fe417c43349435f23166b4c115f6f295de1"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "size": 4675987,
+      "sha256": "3078c551ae2ee638292333eaa982481c1118306971e4bbe376a24fedf759acf1"
+    },
+    {
+      "package": "pywhispercpp",
+      "filename": "pywhispercpp-1.5.1-cp313-cp313-win_amd64.whl",
+      "path": "wheels/pywhispercpp-1.5.1-cp313-cp313-win_amd64.whl",
+      "size": 1376108,
+      "sha256": "d1d31e95972416a089769db2c8db9661c639a1c8be4ecdd97f0712d9e8e77b08"
+    },
+    {
+      "package": "platformdirs",
+      "filename": "platformdirs-4.14.9-py3-none-any.whl",
+      "path": "wheels/platformdirs-4.14.9-py3-none-any.whl",
+      "size": 94272,
+      "sha256": "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea"
+    },
+    {
+      "package": "tqdm",
+      "filename": "tqdm-4.70.1-py3-none-any.whl",
+      "path": "wheels/tqdm-4.70.1-py3-none-any.whl",
+      "size": 80199,
+      "sha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73"
+    }
+  ],
+  "models": {
+    "ggml-tiny-q8_0": {
+      "backend": "pywhispercpp",
+      "files": [
+        {
+          "filename": "ggml-tiny-q8_0.bin",
+          "size": 43537433,
+          "sha256": "c2085835d3f50733e2ff6e4b41ae8a2b8d8110461e18821b09a15c40c42d1cca",
+          "parts": [
+            "ggml-tiny-q8_0/ggml-tiny-q8_0.bin.part00",
+            "ggml-tiny-q8_0/ggml-tiny-q8_0.bin.part01",
+            "ggml-tiny-q8_0/ggml-tiny-q8_0.bin.part02"
+          ]
+        }
+      ]
+    },
+    "ggml-base-q8_0": {
+      "backend": "pywhispercpp",
+      "files": [
+        {
+          "filename": "ggml-base-q8_0.bin",
+          "size": 81768585,
+          "sha256": "c577b9a86e7e048a0b7eada054f4dd79a56bbfa911fbdacf900ac5b567cbb7d9",
+          "parts": [
+            "ggml-base-q8_0/ggml-base-q8_0.bin.part00",
+            "ggml-base-q8_0/ggml-base-q8_0.bin.part01",
+            "ggml-base-q8_0/ggml-base-q8_0.bin.part02",
+            "ggml-base-q8_0/ggml-base-q8_0.bin.part03",
+            "ggml-base-q8_0/ggml-base-q8_0.bin.part04"
+          ]
+        }
+      ]
+    },
+    "faster-whisper-base": {
+      "backend": "faster_whisper",
+      "files": [
+        {
+          "filename": "config.json",
+          "size": 2309,
+          "sha256": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a",
+          "parts": [
+            "faster-whisper-base/config.json"
+          ]
+        },
+        {
+          "filename": "vocabulary.txt",
+          "size": 459861,
+          "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+          "parts": [
+            "faster-whisper-base/vocabulary.txt"
+          ]
+        },
+        {
+          "filename": "tokenizer.json",
+          "size": 2203239,
+          "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+          "parts": [
+            "faster-whisper-base/tokenizer.json"
+          ]
+        },
+        {
+          "filename": "model.bin",
+          "size": 145217532,
+          "sha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+          "parts": [
+            "faster-whisper-base/model.bin.part00",
+            "faster-whisper-base/model.bin.part01",
+            "faster-whisper-base/model.bin.part02",
+            "faster-whisper-base/model.bin.part03",
+            "faster-whisper-base/model.bin.part04",
+            "faster-whisper-base/model.bin.part05",
+            "faster-whisper-base/model.bin.part06",
+            "faster-whisper-base/model.bin.part07"
+          ]
+        }
+      ]
+    }
+  }
+}
