@@ -832,7 +832,9 @@ def main() -> int:
         if args.snap_beats and lyrics_lines:
             lyrics_lines = snap_lyrics_to_beats(lyrics_lines, audio_features["beats"])
 
-    if not lyrics_lines and not args.no_auto_phrases:
+    if lyrics_lines:
+        art_direction["lyrics_source"] = "user_or_lrc"
+    elif not args.no_auto_phrases:
         lyrics_lines = build_auto_beat_phrases(
             resolved_title,
             resolved_artist,
@@ -843,6 +845,7 @@ def main() -> int:
             audio_features.get("beats", []),
             audio_features.get("energy_envelope", []),
         )
+        art_direction["lyrics_source"] = "auto_phrases"
         print(
             f"[auto-phrases] No lyrics provided -> generated {len(lyrics_lines)} beat/vocal-onset hook lines in {clip_start:.1f}s-{clip_end:.1f}s.",
             flush=True,

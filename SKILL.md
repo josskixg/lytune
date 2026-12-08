@@ -17,7 +17,8 @@ This skill is designed to be **flexible**: run it locally (Windows/macOS/Linux),
 If the user asks you to **install** or **update** Lytune (or pasted `https://raw.githubusercontent.com/josskixg/lytune/main/SKILL.md` for you to follow), handle installation/update yourself without asking the user to run manual terminal commands:
 
 1. **Locate Skill Directory**: Check existing folders in order (`~/.agents/skills/lyric-code-studio`, `~/.claude/skills/lyric-code-studio`, `~/.config/opencode/skills/lyric-code-studio`, `~/.gemini/config/skills/lyric-code-studio`, or workspace `.agents/skills/lyric-code-studio`). If none exists yet, default to `~/.agents/skills/lyric-code-studio` (or the active agent's skill root).
-2. **Install or Update Automatically**:
+2. **Install or Update Automatically (CRITICAL)**:
+   - Even if `<skill_dir>` already exists from earlier in the session, **ALWAYS run `git -C "<skill_dir>" pull --ff-only origin main` first** so you have the latest scripts and GitHub-mirrored Whisper engine.
    - **If `<skill_dir>/.git` exists**: run `git -C "<skill_dir>" pull --ff-only origin main`.
    - **Else if `git` is installed and `<skill_dir>` is missing**: run `git clone --depth 1 https://github.com/josskixg/lytune.git "<skill_dir>"`.
    - **Zero-Git Python Fallback** (works even without `git` installed): download `https://github.com/josskixg/lytune/archive/refs/heads/main.zip` with `urllib.request` + `zipfile` and extract/overwrite `lytune-main/*` directly into `<skill_dir>`.
@@ -27,27 +28,30 @@ If the user asks you to **install** or **update** Lytune (or pasted `https://raw
 
 ---
 
-## Sandboxed & Offline Agent Execution Rules (Zero-Network & Zero-Chromium Ready)
+## Sandboxed & Offline Agent Execution Rules (Zero-HuggingFace & Zero-Chromium Ready)
 
-Sandboxed containers (such as Claude.ai, ChatGPT/Codex, or isolated Linux VMs) often allow `github.com` while blocking `soundcloud.com`, `lrclib.net`, `itunes.apple.com`, `youtube.com`, HuggingFace Whisper downloads, and Playwright Chromium binaries. **Follow these rules so the pipeline NEVER stalls:**
+Sandboxed containers (such as Claude.ai, ChatGPT/Codex, or isolated Linux VMs) often allow `github.com` / `raw.githubusercontent.com` while blocking `soundcloud.com`, `lrclib.net`, `itunes.apple.com`, `youtube.com`, `huggingface.co`, `pypi.org`, and Playwright Chromium downloads. **Follow these rules so the pipeline NEVER stalls:**
 
-1. **URL or Song Search in a Sandbox (`acquire_audio.py`)**:
-   - Accept local files (`--input <file>`), direct URLs (`--url <soundcloud/youtube/tiktok_url>`), or search queries (`--query "Artist - Title"`).
-   - If `acquire_audio.py` exits with code `2` (`"status": "audio_unavailable_offline"`), the sandbox firewall blocked external downloads. Ask the user **once** to upload an audio file (`.mp3`/`.m4a`/`.wav`) — OR offer `lytune_colab.ipynb` — and **never refuse or ask for manual timestamping as a blocker**.
-2. **Never Block Once an Audio File Exists (Upload / Local File)**:
-   - As soon as you have an audio file, **immediately complete the render** using the offline-safe pipeline:
-     - `acquire_audio.py --input <file>` auto-extracts ID3/MP4 `title`, `artist`, `cover.jpg`, and embedded lyrics offline via `ffprobe` (returns exit code `0` even when LRCLIB is unreachable).
-     - `analyze_audio.py --audio <audio>` auto-reads extracted metadata & cover art, accepts `.lrc` **or** untimed plain-text `.txt` directly via `--lyrics`, and—if no lyrics exist (e.g., TikTok DJ remix / instrumental / blocked LRCLIB & HuggingFace)—**automatically generates beat- and vocal-onset-locked title/drop hook choreography (`4–8` synced phrases + semantic `code_line` + `diagnostic`)** inside the peak 30s window!
-     - `sync_lyrics.py <manifest> --whisper-align --audio <audio> --repace` automatically falls back to offline `--energy-align` (FFmpeg `280Hz–3400Hz` vocal-formant alignment) whenever `faster-whisper`/`whisper` is missing or HuggingFace is blocked. Pass `--energy-align` directly when offline.
-     - `render_html_to_mp4.py --renderer auto` uses Playwright Chromium when available and **automatically falls back to the built-in native `Pillow` + `FFmpeg` renderer** (with a pure-FFmpeg waveform fallback if `Pillow` is absent) whenever Playwright or Chromium is unavailable.
-3. **4-Command Universal Recipe (Works Offline in Sandboxes AND Locally)**:
+1. **WHISPER WORKS IN CLAUDE.AI WITHOUT `huggingface.co`, `lrclib.net`, OR `pypi.org`**:
+   - When `huggingface.co` or `faster-whisper` is unavailable, `scripts/sync_lyrics.py --whisper-align` automatically bootstraps prebuilt `pywhispercpp` (`whisper.cpp` C++ wheels for Linux x86_64/aarch64, macOS, Windows) + quantized Whisper `base` / `tiny` weights directly from GitHub (`https://raw.githubusercontent.com/josskixg/lytune/whisper-weights`, with `git clone --branch whisper-weights` fallback), scopes transcription to the active `[clip_start, clip_end]` 30s chorus window (~3–6s on CPU), and auto-generates word-synced lyrics + poetic `code_line` entries!
+2. **FORBIDDEN BEHAVIOR ONCE AN AUDIO FILE EXISTS**:
+   - Once the user has provided/uploaded an audio file (`.mp3`/`.m4a`/`.wav`/`.flac`), **NEVER stop to report that `lrclib.net` or `huggingface.co` is blocked, NEVER ask the user to edit Allowed Domains / Settings, and NEVER ask them to paste lyrics before running the scripts!** Execute the 4-command recipe immediately and deliver the rendered `.mp4`.
+3. **URL or Song Search Without Uploaded Audio (`acquire_audio.py`)**:
+   - Accept `--input <file>`, `--url <soundcloud/youtube/tiktok_url>`, or `--query "Artist - Title"`.
+   - Only if `acquire_audio.py` exits `2` (`"status": "audio_unavailable_offline"`) and NO audio file exists locally, ask the user **once** to upload the audio file (`.mp3`/`.m4a`/`.wav`).
+4. **Automatic Fallback Chain Inside Every Run**:
+   - `acquire_audio.py --input <file>`: extracts ID3/MP4 `title`, `artist`, `cover.jpg`, and embedded lyrics offline via `ffprobe` (exits `0` even if LRCLIB is unreachable).
+   - `analyze_audio.py --audio <audio>`: picks the peak 30s chorus window, accepts `.lrc` **or** plain `.txt` directly via `--lyrics`, and creates placeholder `auto_phrases` if no lyrics exist yet.
+   - `sync_lyrics.py <manifest> --whisper-align --audio <audio> --repace --audit`: tries local/HuggingFace `faster-whisper` -> GitHub-mirrored `faster-whisper-base` -> GitHub-bootstrapped `pywhispercpp` (`ggml-base-q8_0.bin`) -> `openai-whisper` -> offline FFmpeg `energy_align`, replacing `auto_phrases` with real transcribed vocals when Whisper succeeds!
+   - `render_html_to_mp4.py --renderer auto`: uses Playwright Chromium when installed and **automatically falls back to the built-in native `Pillow` + `FFmpeg` renderer** (or pure-FFmpeg waveform fallback) when Chromium/Playwright is absent.
+5. **4-Command Universal Recipe (Run Immediately When User Uploads Audio)**:
 ```bash
 python scripts/acquire_audio.py --input "./uploaded.mp3" --out ./workspace/media
 python scripts/analyze_audio.py --audio ./workspace/media/audio.mp3 --variant vscode-cinema --theme vscode-neon-tokyo --aspect 9:16 --clip-duration 30 --out ./workspace/song_manifest.json
 python scripts/sync_lyrics.py ./workspace/song_manifest.json --whisper-align --audio ./workspace/media/audio.mp3 --repace --audit
 python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio --manifest ./workspace/song_manifest.json --audio ./workspace/media/audio.mp3 --out ./workspace/final_30s.mp4 --fx typing-zoom --renderer auto
 ```
-*(Works directly against `assets/templates/html-studio` without copying files first—`song_manifest.json`, `themes.json`, and `cover.jpg` are served virtually in memory!)*
+*(Works directly against `assets/templates/html-studio` without copying files first—`song_manifest.json`, `themes.json`, and `cover.jpg` are served virtually in memory! Pass `--model tiny` only if a tiny container needs an even smaller 42 MB weight.)*
 
 ---
 

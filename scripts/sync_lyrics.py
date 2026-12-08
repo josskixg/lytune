@@ -13,20 +13,45 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
+import importlib
 import json
 import math
 import os
+import platform
 import re
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+import types
+import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
 
 VOWEL_RE = re.compile(r"[aeiouyAEIOUY]+")
+NON_SPEECH_RE = re.compile(r"^\s*(?:\[[A-Z0-9 _-]{2,}\]|\([^)]{2,}\)|♪+|\*[^*]+\*)\s*$", re.I)
+
+
+def _mirror_raw_url() -> str:
+    return os.environ.get(
+        "LYTUNE_WHISPER_MIRROR_URL",
+        "https://raw.githubusercontent.com/josskixg/lytune/whisper-weights",
+    ).rstrip("/")
+
+
+def _mirror_git_url() -> str:
+    return os.environ.get(
+        "LYTUNE_WHISPER_GIT_URL",
+        "https://github.com/josskixg/lytune.git",
+    )
+
+
+def _cache_dir() -> Path:
+    return Path(os.environ.get("LYTUNE_CACHE_DIR", str(Path.home() / ".cache" / "lytune")))
 
 
 def estimate_syllables(word: str) -> int:
@@ -116,27 +141,288 @@ def detect_whisper_device(requested: str = "auto") -> tuple[str, str]:
     return "cpu", "int8"
 
 
-def _decode_audio_16k(audio_path: Path):
-    """Decode audio via FFmpeg to 16kHz mono float32 array, bypassing PyAV metadata_errors issues."""
+def _decode_audio_16k(audio_path: Path, slice_start: float = 0.0, slice_dur: float | None = None):
+    """Decode audio (or clip window) via FFmpeg to 16kHz mono float32 array."""
     if not shutil.which("ffmpeg"):
         return str(audio_path)
     import numpy as np  # type: ignore
 
-    res = subprocess.run(
-        [
-            "ffmpeg", "-v", "error", "-nostdin", "-threads", "0",
-            "-err_detect", "ignore_err", "-i", str(audio_path),
-            "-vn", "-sn", "-dn", "-f", "f32le", "-ac", "1", "-acodec", "pcm_f32le", "-ar", "16000", "-",
-        ],
-        capture_output=True,
-    )
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-threads", "0", "-err_detect", "ignore_err"]
+    if slice_start > 0.0:
+        cmd.extend(["-ss", f"{slice_start:.3f}"])
+    if slice_dur is not None and slice_dur > 0.0:
+        cmd.extend(["-t", f"{slice_dur:.3f}"])
+    cmd.extend([
+        "-i", str(audio_path),
+        "-vn", "-sn", "-dn", "-f", "f32le", "-ac", "1", "-acodec", "pcm_f32le", "-ar", "16000", "-",
+    ])
+    res = subprocess.run(cmd, capture_output=True)
     raw_len = len(res.stdout) - (len(res.stdout) % 4)
     raw = res.stdout[:raw_len] if raw_len > 0 else b""
-    if not raw or (res.returncode != 0 and raw_len < 16000 * 4 * 2):
+    if not raw or (res.returncode != 0 and raw_len < 16000 * 2):
         err = (res.stderr or b"").decode("utf-8", errors="ignore").strip()
         raise RuntimeError(f"FFmpeg 16kHz decode failed: {err[-300:]}")
     y = np.frombuffer(raw, dtype=np.float32).copy()
     return np.nan_to_num(y, nan=0.0, posinf=1.0, neginf=-1.0)
+
+
+def _write_wav_slice_16k(audio_path: Path, dest_wav: Path, slice_start: float = 0.0, slice_dur: float | None = None) -> None:
+    """Decode audio slice via FFmpeg to a 16kHz mono PCM s16le WAV file for whisper.cpp."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg not found; cannot decode audio to 16kHz WAV for whisper.cpp.")
+    cmd = [ffmpeg, "-y", "-v", "error", "-nostdin", "-err_detect", "ignore_err"]
+    if slice_start > 0.0:
+        cmd.extend(["-ss", f"{slice_start:.3f}"])
+    if slice_dur is not None and slice_dur > 0.0:
+        cmd.extend(["-t", f"{slice_dur:.3f}"])
+    cmd.extend(["-i", str(audio_path), "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dest_wav)])
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def _resolve_whisper_slice(manifest: dict[str, Any], full_track: bool = False) -> tuple[float, float | None]:
+    """Scope CPU Whisper transcription to [clip_start - 1.5s, clip_end + 1.5s] on long tracks."""
+    if full_track:
+        return 0.0, None
+    track = manifest.get("track", {})
+    duration = float(track.get("duration_sec", 0.0) or 0.0)
+    clip_start = float(track.get("clip_start", 0.0) or 0.0)
+    clip_end = float(track.get("clip_end", duration) or duration)
+    if duration <= 38.0 or clip_end <= clip_start or (clip_end - clip_start) >= duration - 2.0:
+        return 0.0, None
+
+    # Only slice when lyrics are empty/placeholder or already inside the clip window
+    lyrics_src = manifest.get("art_direction", {}).get("lyrics_source", "")
+    lines = manifest.get("lyrics", [])
+    if lines and lyrics_src != "auto_phrases":
+        in_win = all(float(ln.get("end", 0.0)) >= clip_start - 2.0 and float(ln.get("start", 0.0)) <= clip_end + 2.0 for ln in lines)
+        if not in_win:
+            return 0.0, None
+
+    s0 = max(0.0, round(clip_start - 1.5, 3))
+    sdur = min(duration - s0, round((clip_end - clip_start) + 3.0, 3))
+    return s0, max(1.0, sdur)
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            blk = fh.read(1024 * 1024)
+            if not blk:
+                break
+            h.update(blk)
+    return h.hexdigest()
+
+
+def _ensure_git_mirror_clone() -> Path | None:
+    """Fallback clone of `whisper-weights` branch if raw.githubusercontent.com HTTP fetch fails."""
+    clone_dir = _cache_dir() / "whisper-weights-git"
+    if (clone_dir / "mirror_index.json").exists():
+        return clone_dir
+    if not shutil.which("git"):
+        return None
+    try:
+        clone_dir.parent.mkdir(parents=True, exist_ok=True)
+        if clone_dir.exists():
+            shutil.rmtree(clone_dir)
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "--branch", "whisper-weights", "--single-branch", _mirror_git_url(), str(clone_dir)],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+        if (clone_dir / "mirror_index.json").exists():
+            return clone_dir
+    except Exception:
+        pass
+    return None
+
+
+def _fetch_mirror_bytes(rel_path: str) -> bytes:
+    """Fetch a path from raw GitHub mirror (or git clone fallback)."""
+    raw_url = f"{_mirror_raw_url()}/{rel_path.lstrip('/')}"
+    try:
+        req = urllib.request.Request(raw_url, headers={"User-Agent": "Lytune/1.0"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.read()
+    except Exception as raw_exc:
+        clone_dir = _ensure_git_mirror_clone()
+        if clone_dir is not None and (clone_dir / rel_path).exists():
+            return (clone_dir / rel_path).read_bytes()
+        raise RuntimeError(f"Failed fetching {rel_path} from mirror: {raw_exc}")
+
+
+def _load_mirror_index() -> dict[str, Any]:
+    cache_idx = _cache_dir() / "mirror_index.json"
+    try:
+        raw = _fetch_mirror_bytes("mirror_index.json")
+        data = json.loads(raw.decode("utf-8"))
+        cache_idx.parent.mkdir(parents=True, exist_ok=True)
+        cache_idx.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        return data
+    except Exception:
+        if cache_idx.exists():
+            return json.loads(cache_idx.read_text(encoding="utf-8"))
+        raise
+
+
+def _ensure_mirrored_model(model_key: str) -> Path:
+    """Download, assemble, and SHA256-verify a chunked Whisper model from GitHub mirror."""
+    index = _load_mirror_index()
+    models = index.get("models", {})
+    if model_key not in models:
+        raise KeyError(f"Model '{model_key}' missing from mirror_index.json")
+    spec = models[model_key]
+    model_dir = _cache_dir() / "models" / model_key
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    primary_file: Path | None = None
+    for fentry in spec.get("files", []):
+        target = model_dir / fentry["filename"]
+        exp_sha = fentry.get("sha256", "")
+        exp_size = int(fentry.get("size", 0))
+        if target.exists() and target.stat().st_size == exp_size and (not exp_sha or _sha256_file(target) == exp_sha):
+            if primary_file is None:
+                primary_file = target
+            continue
+
+        print(f"[whisper-mirror] Downloading {model_key}/{fentry['filename']} ({exp_size / 1048576:.1f} MB)...", flush=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        with tmp.open("wb") as out:
+            for part_rel in fentry.get("parts", []):
+                out.write(_fetch_mirror_bytes(part_rel))
+        if exp_sha and _sha256_file(tmp) != exp_sha:
+            tmp.unlink(missing_ok=True)
+            raise RuntimeError(f"SHA256 mismatch for mirrored weight {model_key}/{fentry['filename']}")
+        tmp.replace(target)
+        if primary_file is None:
+            primary_file = target
+
+    return primary_file if spec.get("backend") == "pywhispercpp" and primary_file is not None else model_dir
+
+
+def _huggingface_reachable() -> bool:
+    try:
+        req = urllib.request.Request("https://huggingface.co/api/models/Systran/faster-whisper-base", headers={"User-Agent": "Lytune/1.0"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            return 200 <= getattr(resp, "status", 200) < 400
+    except Exception:
+        return False
+
+
+def _match_pywhispercpp_wheel(wheels: list[dict[str, Any]]) -> dict[str, Any] | None:
+    pytag = f"cp{sys.version_info.major}{sys.version_info.minor}"
+    plat = sys.platform.lower()
+    mach = platform.machine().lower()
+    if mach in ("amd64", "x86_64"):
+        arch_tokens = ("x86_64", "amd64", "win_amd64")
+    elif mach in ("arm64", "aarch64"):
+        arch_tokens = ("arm64", "aarch64")
+    else:
+        arch_tokens = (mach,)
+
+    if plat.startswith("linux"):
+        plat_token = "manylinux"
+    elif plat == "win32":
+        plat_token = "win_amd64"
+    elif plat == "darwin":
+        plat_token = "macosx"
+    else:
+        return None
+
+    for w in wheels:
+        fn = str(w.get("filename", ""))
+        if w.get("package") == "pywhispercpp" and pytag in fn and plat_token in fn and any(a in fn for a in arch_tokens):
+            return w
+    return None
+
+
+def _bootstrap_pywhispercpp() -> Any:
+    """Import pywhispercpp, auto-bootstrapping its wheel + deps from GitHub mirror when absent."""
+    try:
+        from pywhispercpp.model import Model  # type: ignore
+        return Model
+    except ImportError:
+        pass
+
+    index = _load_mirror_index()
+    wheels = index.get("wheels", [])
+    py_tag = f"cp{sys.version_info.major}{sys.version_info.minor}_{sys.platform}"
+    pylib_dir = _cache_dir() / "pylibs" / py_tag
+    pylib_dir.mkdir(parents=True, exist_ok=True)
+    if str(pylib_dir) not in sys.path:
+        sys.path.insert(0, str(pylib_dir))
+
+    # Retry import in case wheel was already unpacked in cache from an earlier run
+    if hasattr(os, "add_dll_directory"):
+        try:
+            os.add_dll_directory(str(pylib_dir))
+        except Exception:
+            pass
+    try:
+        from pywhispercpp.model import Model  # type: ignore
+        return Model
+    except ImportError:
+        pass
+
+    target_whl = _match_pywhispercpp_wheel(wheels)
+    if target_whl is None:
+        raise RuntimeError(f"No prebuilt pywhispercpp wheel for {sys.platform} / {platform.machine()} / Python {sys.version_info.major}.{sys.version_info.minor}")
+
+    to_unpack = [target_whl]
+    for dep_pkg in ("platformdirs", "tqdm"):
+        try:
+            importlib.import_module(dep_pkg)
+        except ImportError:
+            dep_w = next((w for w in wheels if w.get("package") == dep_pkg), None)
+            if dep_w:
+                to_unpack.append(dep_w)
+
+    whl_cache = _cache_dir() / "wheels"
+    whl_cache.mkdir(parents=True, exist_ok=True)
+    for winfo in to_unpack:
+        wpath = whl_cache / winfo["filename"]
+        if not (wpath.exists() and _sha256_file(wpath) == winfo.get("sha256")):
+            print(f"[whisper-mirror] Bootstrapping {winfo['filename']}...", flush=True)
+            data = _fetch_mirror_bytes(winfo["path"])
+            tmp = wpath.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            if winfo.get("sha256") and _sha256_file(tmp) != winfo["sha256"]:
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError(f"Wheel SHA256 mismatch: {winfo['filename']}")
+            tmp.replace(wpath)
+        with zipfile.ZipFile(wpath, "r") as zf:
+            for member in zf.infolist():
+                if member.is_dir():
+                    continue
+                parts = Path(member.filename).parts
+                if len(parts) >= 3 and parts[0].endswith(".data") and parts[1] in ("platlib", "purelib"):
+                    rel = Path(*parts[2:])
+                else:
+                    rel = Path(member.filename)
+                out_fp = pylib_dir / rel
+                out_fp.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(member, "r") as src_f, out_fp.open("wb") as dst_f:
+                    shutil.copyfileobj(src_f, dst_f)
+
+    if hasattr(os, "add_dll_directory"):
+        try:
+            os.add_dll_directory(str(pylib_dir))
+        except Exception:
+            pass
+
+    # Local model paths don't invoke pywhispercpp's downloader, so stub `requests` if PyPI is blocked
+    try:
+        importlib.import_module("requests")
+    except ImportError:
+        stub = types.ModuleType("requests")
+        stub.get = lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("offline stub"))  # type: ignore
+        sys.modules["requests"] = stub
+
+    importlib.invalidate_caches()
+    from pywhispercpp.model import Model  # type: ignore
+    return Model
 
 
 _TRAILING_JOINERS = {
@@ -212,12 +498,25 @@ def _split_words_into_phrases(
     return phrases
 
 
-def _transcribe_with_faster_whisper(audio_path: Path, model_size: str, dev: str, ctype: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _transcribe_with_faster_whisper(
+    audio_path: Path,
+    model_size: str,
+    dev: str,
+    ctype: str,
+    slice_start: float = 0.0,
+    slice_dur: float | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     from faster_whisper import WhisperModel  # type: ignore
 
-    print(f"[whisper] Using faster-whisper ({model_size}) on {dev} ({ctype})...", flush=True)
-    audio_input = _decode_audio_16k(audio_path)
-    model = WhisperModel(model_size, device=dev, compute_type=ctype)
+    model_arg = model_size
+    if not Path(model_size).exists() and not _huggingface_reachable():
+        model_arg = str(_ensure_mirrored_model("faster-whisper-base"))
+        print(f"[whisper] HuggingFace unreachable -> using mirrored faster-whisper-base on {dev} ({ctype})...", flush=True)
+    else:
+        print(f"[whisper] Using faster-whisper ({model_size}) on {dev} ({ctype})...", flush=True)
+
+    audio_input = _decode_audio_16k(audio_path, slice_start=slice_start, slice_dur=slice_dur)
+    model = WhisperModel(model_arg, device=dev, compute_type=ctype)
     segments, _ = model.transcribe(audio_input, word_timestamps=True)
     spoken_words: list[dict[str, Any]] = []
     seg_lines: list[dict[str, Any]] = []
@@ -225,18 +524,18 @@ def _transcribe_with_faster_whisper(audio_path: Path, model_size: str, dev: str,
         seg_words = []
         for w in getattr(seg, "words", []) or []:
             wt = w.word.strip()
-            if not wt:
+            if not wt or NON_SPEECH_RE.match(wt):
                 continue
-            ws = max(0.0, round(float(w.start), 3))
-            we = max(ws + 0.02, round(float(w.end), 3))
+            ws = max(0.0, round(float(w.start) + slice_start, 3))
+            we = max(ws + 0.02, round(float(w.end) + slice_start, 3))
             item = {"word": wt.lower(), "text": wt, "start": ws, "end": we}
             spoken_words.append(item)
             seg_words.append({"text": wt, "start": ws, "end": we, "emphasis": len(wt) >= 6})
         txt = getattr(seg, "text", "").strip()
-        if txt and not seg_words:
+        if txt and not seg_words and not NON_SPEECH_RE.match(txt):
             toks = txt.split()
-            st = max(0.0, round(float(getattr(seg, "start", 0.0)), 3))
-            en = max(st + 0.35, round(float(getattr(seg, "end", st + 0.5)), 3))
+            st = max(0.0, round(float(getattr(seg, "start", 0.0)) + slice_start, 3))
+            en = max(st + 0.35, round(float(getattr(seg, "end", st + 0.5)) + slice_start, 3))
             step = (en - st) / max(1, len(toks))
             for i, tok in enumerate(toks):
                 ws = round(st + i * step, 3)
@@ -246,6 +545,81 @@ def _transcribe_with_faster_whisper(audio_path: Path, model_size: str, dev: str,
         if txt and seg_words:
             seg_lines.extend(_split_words_into_phrases(seg_words))
     return spoken_words, seg_lines
+
+
+def _transcribe_with_pywhispercpp(
+    audio_path: Path,
+    model_size: str,
+    slice_start: float = 0.0,
+    slice_dur: float | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Transcribe word-level segments via GitHub-mirrored pywhispercpp + GGML quantized weights."""
+    ModelCls = _bootstrap_pywhispercpp()
+    model_key = "ggml-tiny-q8_0" if model_size == "tiny" else "ggml-base-q8_0"
+    ggml_path = _ensure_mirrored_model(model_key)
+
+    threads = min(4, max(1, os.cpu_count() or 2))
+    print(f"[whisper] Using pywhispercpp ({model_key}, {threads} CPU threads)...", flush=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+        tmp_wav = Path(tf.name)
+    try:
+        _write_wav_slice_16k(audio_path, tmp_wav, slice_start=slice_start, slice_dur=slice_dur)
+        model = ModelCls(str(ggml_path), print_realtime=False, print_progress=False, n_threads=threads)
+        raw_segs = model.transcribe(
+            str(tmp_wav),
+            token_timestamps=True,
+            split_on_word=True,
+            max_len=1,
+            suppress_blank=True,
+            suppress_non_speech_tokens=True,
+        )
+    finally:
+        if tmp_wav.exists():
+            tmp_wav.unlink()
+
+    spoken_words: list[dict[str, Any]] = []
+    phrase_words: list[dict[str, Any]] = []
+    for seg in raw_segs:
+        raw_txt = str(getattr(seg, "text", ""))
+        clean_txt = re.sub(r"[♪♫]+", "", raw_txt).strip()
+        if not clean_txt or NON_SPEECH_RE.match(clean_txt):
+            continue
+        ws = max(0.0, round((float(getattr(seg, "t0", 0)) * 0.01) + slice_start, 3))
+        we = max(ws + 0.06, round((float(getattr(seg, "t1", 0)) * 0.01) + slice_start, 3))
+        is_contraction_or_punct = bool(
+            re.match(r"^(?:[.,!?;:\")\]…]+|['’](?:s|t|re|ve|ll|d|m))$", clean_txt, re.I)
+        )
+        if phrase_words and is_contraction_or_punct:
+            merged = phrase_words[-1]["text"] + clean_txt
+            phrase_words[-1]["text"] = merged
+            phrase_words[-1]["end"] = max(phrase_words[-1]["end"], we)
+            phrase_words[-1]["emphasis"] = len(merged) >= 6
+            spoken_words[-1]["text"] = merged
+            spoken_words[-1]["word"] = merged.lower()
+            spoken_words[-1]["end"] = phrase_words[-1]["end"]
+        else:
+            spoken_words.append({"word": clean_txt.lower(), "text": clean_txt, "start": ws, "end": we})
+            phrase_words.append({"text": clean_txt, "start": ws, "end": we, "emphasis": len(clean_txt) >= 6})
+
+    seg_lines = _split_words_into_phrases(phrase_words) if phrase_words else []
+    return spoken_words, seg_lines
+
+
+def _author_code_line_for_phrase(text: str, idx: int, total: int, title: str, bpm: float) -> tuple[str, dict[str, str] | None]:
+    """Generate clean idiomatic TypeScript code_line and occasional diagnostic for transcribed lines."""
+    safe_txt = text.replace('"', "'").strip()
+    slug = re.sub(r"[^a-zA-Z0-9]+", "_", title.lower()).strip("_")[:16] or "lyricStage"
+    templates = [
+        f'await {slug}.emit("{safe_txt}");',
+        f'const line_{idx + 1} = await voice.sing("{safe_txt}");',
+        f'if (playing) stage.highlight("{safe_txt}");',
+        f'return beat.sync("{safe_txt}", {int(round(bpm))});',
+    ]
+    code_line = templates[idx % len(templates)]
+    diag = None
+    if idx == total - 1 and total >= 2:
+        diag = {"type": "ok", "message": f"✓ Whisper synced ({total} phrases @ {int(round(bpm))} BPM)"}
+    return code_line, diag
 
 
 def _cuda_env() -> dict[str, str]:
@@ -321,68 +695,103 @@ def _ensure_manifest_duration(manifest: dict[str, Any], lines: list[dict[str, An
     return duration
 
 
-def whisper_align(manifest: dict[str, Any], audio_path: Path, model_size: str = "base", device_pref: str = "auto") -> bool:
-    """Align manifest lyrics (or auto-transcribe if empty) using faster-whisper or openai-whisper."""
+def whisper_align(
+    manifest: dict[str, Any],
+    audio_path: Path,
+    model_size: str = "base",
+    device_pref: str = "auto",
+    full_track: bool = False,
+) -> bool:
+    """Align manifest lyrics (or transcribe vocals) using faster-whisper, mirrored pywhispercpp, or whisper."""
     spoken_words: list[dict[str, Any]] = []
     seg_lines: list[dict[str, Any]] = []
+    slice_start, slice_dur = _resolve_whisper_slice(manifest, full_track=full_track)
+    if slice_dur is not None:
+        print(f"[whisper] Scoping CPU transcription to clip window {slice_start:.1f}s -> {slice_start + slice_dur:.1f}s", flush=True)
+
+    fw_failed = False
     try:
         dev, ctype = detect_whisper_device(device_pref)
         try:
-            if dev == "cuda":
+            if dev == "cuda" and slice_start == 0.0 and slice_dur is None:
                 import faster_whisper  # type: ignore  # noqa: F401
                 spoken_words, seg_lines = _transcribe_cuda_isolated(audio_path, model_size)
             else:
-                spoken_words, seg_lines = _transcribe_with_faster_whisper(audio_path, model_size, dev, ctype)
+                spoken_words, seg_lines = _transcribe_with_faster_whisper(
+                    audio_path, model_size, dev, ctype, slice_start=slice_start, slice_dur=slice_dur
+                )
         except ImportError:
-            raise
+            fw_failed = True
         except Exception as exc:
             if dev == "cuda":
                 print(f"[warn] Whisper CUDA failed ({exc}); retrying on CPU (int8)...", file=sys.stderr, flush=True)
                 try:
-                    spoken_words, seg_lines = _transcribe_with_faster_whisper(audio_path, model_size, "cpu", "int8")
+                    spoken_words, seg_lines = _transcribe_with_faster_whisper(
+                        audio_path, model_size, "cpu", "int8", slice_start=slice_start, slice_dur=slice_dur
+                    )
                 except Exception as cpu_exc:
-                    print(f"[warn] faster-whisper CPU fallback failed ({cpu_exc}); skipping Whisper sync.", file=sys.stderr, flush=True)
-                    return False
+                    print(f"[warn] faster-whisper CPU fallback failed ({cpu_exc}); trying pywhispercpp...", file=sys.stderr, flush=True)
+                    fw_failed = True
             else:
-                print(f"[warn] faster-whisper failed ({exc}); skipping Whisper sync.", file=sys.stderr, flush=True)
-                return False
+                print(f"[warn] faster-whisper failed ({exc}); trying pywhispercpp...", file=sys.stderr, flush=True)
+                fw_failed = True
     except ImportError:
-        try:
-            import whisper  # type: ignore
+        fw_failed = True
 
-            model = whisper.load_model(model_size)
-            res = model.transcribe(str(audio_path), word_timestamps=True)
-            for seg in res.get("segments", []):
-                seg_words = []
-                for w in seg.get("words", []):
-                    wt = w["word"].strip()
-                    if not wt:
-                        continue
-                    spoken_words.append({"word": wt.lower(), "text": wt, "start": float(w["start"]), "end": float(w["end"])})
-                    seg_words.append({"text": wt, "start": round(float(w["start"]), 3), "end": round(float(w["end"]), 3), "emphasis": len(wt) >= 6})
-                txt = str(seg.get("text", "")).strip()
-                if txt and seg_words:
-                    seg_lines.extend(_split_words_into_phrases(seg_words))
-        except ImportError:
-            print("[warn] Whisper not installed; skipping Whisper sync.", file=sys.stderr)
-            return False
-        except Exception as exc:
-            print(f"[warn] openai-whisper failed ({exc}); skipping Whisper sync.", file=sys.stderr)
-            return False
+    if fw_failed and not spoken_words:
+        try:
+            spoken_words, seg_lines = _transcribe_with_pywhispercpp(
+                audio_path, model_size, slice_start=slice_start, slice_dur=slice_dur
+            )
+        except Exception as cpp_exc:
+            print(f"[warn] pywhispercpp unavailable/failed ({cpp_exc}); trying openai-whisper...", file=sys.stderr, flush=True)
+            try:
+                import whisper  # type: ignore
+
+                model = whisper.load_model(model_size)
+                res = model.transcribe(str(audio_path), word_timestamps=True)
+                for seg in res.get("segments", []):
+                    seg_words = []
+                    for w in seg.get("words", []):
+                        wt = w["word"].strip()
+                        if not wt:
+                            continue
+                        spoken_words.append({"word": wt.lower(), "text": wt, "start": float(w["start"]), "end": float(w["end"])})
+                        seg_words.append({"text": wt, "start": round(float(w["start"]), 3), "end": round(float(w["end"]), 3), "emphasis": len(wt) >= 6})
+                    txt = str(seg.get("text", "")).strip()
+                    if txt and seg_words:
+                        seg_lines.extend(_split_words_into_phrases(seg_words))
+            except ImportError:
+                print("[warn] Whisper not installed; skipping Whisper sync.", file=sys.stderr)
+                return False
+            except Exception as exc:
+                print(f"[warn] openai-whisper failed ({exc}); skipping Whisper sync.", file=sys.stderr)
+                return False
 
     if not spoken_words:
         print("[warn] Whisper returned no spoken words (instrumental or silent); keeping existing lyrics.", file=sys.stderr)
         return False
 
-    # If manifest has no LRC lyrics yet, populate from Whisper segments automatically
-    if not manifest.get("lyrics") and seg_lines:
+    # Replace empty OR auto-generated placeholder phrases with real Whisper transcription
+    lyrics_src = manifest.get("art_direction", {}).get("lyrics_source", "")
+    is_placeholder = (not manifest.get("lyrics")) or (lyrics_src == "auto_phrases")
+    if is_placeholder and seg_lines:
         duration = _ensure_manifest_duration(manifest, seg_lines)
+        title_str = str(manifest.get("track", {}).get("title") or "track")
+        bpm_val = float(manifest.get("audio_analysis", {}).get("bpm", 120.0) or 120.0)
+        total_lines = len(seg_lines)
         for idx, line in enumerate(seg_lines):
             line["index"] = idx
-            next_start = seg_lines[idx + 1]["start"] if idx + 1 < len(seg_lines) else duration
+            next_start = seg_lines[idx + 1]["start"] if idx + 1 < total_lines else duration
             line["end"] = round(min(duration, max(line["start"] + 0.35, next_start)), 3)
+            line["is_instrumental"] = False
+            code_ln, diag = _author_code_line_for_phrase(line.get("text", ""), idx, total_lines, title_str, bpm_val)
+            line["code_line"] = code_ln
+            if diag is not None:
+                line["diagnostic"] = diag
         manifest["lyrics"] = seg_lines
-        print(f"[whisper] Auto-transcribed {len(seg_lines)} lyric lines from audio.", flush=True)
+        manifest.setdefault("art_direction", {})["lyrics_source"] = "whisper_transcribed"
+        print(f"[whisper] Auto-transcribed {len(seg_lines)} real vocal phrases from audio.", flush=True)
         return True
 
     clean = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
@@ -637,6 +1046,7 @@ def main() -> int:
     parser.add_argument("--audio", type=Path, help="Audio path (required with --whisper-align or --energy-align).")
     parser.add_argument("--model", type=str, default="base", help="Whisper model size (tiny/base/small).")
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"], help="Whisper compute device.")
+    parser.add_argument("--full-track-whisper", action="store_true", help="Transcribe entire track instead of clip window.")
     parser.add_argument("--out", type=Path, help="Output manifest path (defaults to in-place overwrite).")
     parser.add_argument("--cuda-worker-audio", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--cuda-worker-out", type=Path, help=argparse.SUPPRESS)
@@ -675,7 +1085,13 @@ def main() -> int:
         if not args.audio or not args.audio.exists():
             print("[error] Provide valid --audio path for --whisper-align.", file=sys.stderr)
             return 1
-        if whisper_align(manifest, args.audio, model_size=args.model, device_pref=args.device):
+        if whisper_align(
+            manifest,
+            args.audio,
+            model_size=args.model,
+            device_pref=args.device,
+            full_track=args.full_track_whisper,
+        ):
             print("[sync] Whisper forced alignment completed.")
             whisper_ok = True
             modified = True
