@@ -167,6 +167,28 @@ class Styles(unittest.TestCase):
         self.assertTrue(prompt.inner_text().startswith("$lytune-studio"))
         self.assertTrue(p.locator("#agent-guide").get_attribute("href").endswith("COMMANDS.md"))
 
+    def test_prompt_while_cover_loads(self):
+        p = self.page
+        p.add_init_script("""{
+            const OriginalImage = window.Image;
+            window.Image = class extends OriginalImage {
+                set src(value) {
+                    if (value.startsWith('data:image/jpeg')) {
+                        window.finishCover = () => { super.src = value; };
+                    } else super.src = value;
+                }
+            };
+        }""")
+        p.goto((ROOT / "docs/index.html").as_uri())
+        p.wait_for_function("typeof window.finishCover === 'function'")
+        p.click("#help-btn")
+        self.assertNotIn("photo=none", p.inner_text("#qs-code"))
+        p.keyboard.press("Escape")
+        p.evaluate("window.finishCover()")
+        p.click("#pg-photo-clear")
+        p.click("#help-btn")
+        self.assertIn("photo=none", p.inner_text("#qs-code"))
+
     def test_playground(self):
         p = self.page
         p.goto((ROOT / "docs/index.html").as_uri() + "?variant=wrapped-story&theme=wrapped-acid-lime")

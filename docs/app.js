@@ -194,6 +194,7 @@
   let objectUrl = null;
   let userPhotoImg = null;
   let userPhotoUrl = null;
+  let coverRemoved = false;
 
   const canvas = document.getElementById("pg-canvas");
   const ctx = canvas.getContext("2d");
@@ -1855,6 +1856,7 @@
       const img = new Image();
       img.onload = () => {
         if (img.src !== userPhotoUrl) return;
+        coverRemoved = false;
         userPhotoImg = img;
         if (photoNameEl) photoNameEl.textContent = f.name;
         if (photoClearBtn) photoClearBtn.hidden = false;
@@ -1866,6 +1868,7 @@
 
   if (photoClearBtn) {
     photoClearBtn.addEventListener("click", () => {
+      coverRemoved = true;
       userPhotoImg = null;
       if (userPhotoUrl) { URL.revokeObjectURL(userPhotoUrl); userPhotoUrl = null; }
       if (photoInput) photoInput.value = "";
@@ -1925,7 +1928,7 @@
     ];
     if (hasUploadedAudio) args.push("duration=full");
     if (userPhotoUrl) args.push("photo=" + JSON.stringify(photoNameEl.textContent));
-    else if (!userPhotoImg) args.push("photo=none");
+    else if (coverRemoved) args.push("photo=none");
     else if (hasUploadedAudio) args.push('photo="docs/media/night-train.png"');
     for (const [key, field] of [["title", trackTitleEl], ["artist", trackArtistEl]]) {
       if (field.value.trim() && field.value !== field.defaultValue) args.push(key + "=" + JSON.stringify(field.value));
@@ -1967,11 +1970,10 @@
   function loadDemoCover(src) {
     const cover = new Image();
     cover.onload = () => {
-      if (userPhotoUrl) return;
+      if (userPhotoUrl || coverRemoved) return;
       userPhotoImg = cover;
       photoNameEl.textContent = "Night Train";
       photoClearBtn.hidden = false;
-      if (help.open) refreshSnippet();
       renderStage();
     };
     cover.src = src;
