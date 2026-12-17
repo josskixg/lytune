@@ -104,6 +104,18 @@
             "polaroid-golden-hour"
           ]
         },
+        "overlays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["watermark", "labels", "title", "artist", "initials"] },
+          "default": ["title", "artist", "initials"]
+        },
+        "sequence": {
+          "description": "Ordered layouts for a single clip. Repeat an ID to hold it longer.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/properties/art_direction/properties/variant" }
+        },
         "variant": {
           "type": "string",
           "enum": [
@@ -216,7 +228,12 @@
             "vhs-camcorder-memory",
             "cd-jewel-case-insert",
             "pinterest-moodboard-grid",
-            "cinema-imax-poster"
+            "cinema-imax-poster",
+            "wrapped-orbit",
+            "wrapped-tempo",
+            "wrapped-echo",
+            "wrapped-triptych",
+            "wrapped-story"
           ]
         },
         "fx": {

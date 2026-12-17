@@ -236,7 +236,12 @@ body.variant-festival-tour-poster #host-tourposter,
 body.variant-vhs-camcorder-memory #host-vhsmemory,
 body.variant-cd-jewel-case-insert #host-cdjewel,
 body.variant-pinterest-moodboard-grid #host-moodboard,
-body.variant-cinema-imax-poster #host-imaxposter {
+body.variant-cinema-imax-poster #host-imaxposter,
+body.variant-wrapped-orbit #host-recap,
+body.variant-wrapped-tempo #host-recap,
+body.variant-wrapped-echo #host-recap,
+body.variant-wrapped-triptych #host-recap,
+body.variant-wrapped-story #host-recap {
   display: block;
 }
 
@@ -3308,6 +3313,9 @@ body.has-photo .inf-window {
   background: var(--accent); color: var(--bg); font-weight: 800; font-size: 12px; letter-spacing: 0.08em;
 }
 .wp-photo { flex: 1; border-radius: 26px; border: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); box-shadow: 0 26px 80px color-mix(in srgb, var(--accent) 26%, rgba(0,0,0,0.85)); min-height: 220px; }
+body:is(.variant-wrapped-orbit, .variant-wrapped-tempo, .variant-wrapped-echo, .variant-wrapped-triptych) .monitor-vignette { opacity: 0.25; }
+#host-recap { width: 100vw; height: 100vh; }
+.wrp-line, .wp-line, .wpa-lyric { overflow-wrap: anywhere; text-wrap: balance; }
 .wp-stack { display: flex; flex-direction: column; gap: 4px; text-align: center; }
 .wp-line { font-family: var(--accent-font); font-size: clamp(28px, 4.6vw, 52px); font-weight: 800; line-height: 1.05; color: var(--text); }
 .wp-line.alt { color: var(--accent); }

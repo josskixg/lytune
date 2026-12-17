@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -133,6 +132,11 @@ DEFAULT_COMBOS = [
     "cd-jewel-case-insert:y2k-chrome-silver",
     "pinterest-moodboard-grid:matcha-latte-zen",
     "cinema-imax-poster:vogue-ivory-noir",
+    "wrapped-orbit:wrapped-ultraviolet-aura",
+    "wrapped-tempo:wrapped-tangerine-pop",
+    "wrapped-echo:wrapped-acid-lime",
+    "wrapped-triptych:cherry-blossom-night",
+    "wrapped-story:wrapped-acid-lime",
 ]
 
 
@@ -153,17 +157,13 @@ def main() -> int:
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--max-duration", type=float, default=30.0)
     parser.add_argument("--workers", type=int, default=1, help="Number of parallel variant workers (default: 1).")
+    parser.add_argument("--overlays", help="Overlay list for every video. Use none for a clean recap.")
     parser.add_argument("--photo", type=Path, default=None, help="Optional photo/cover image path for photo-Wrapped variants.")
     parser.add_argument("--keyframes-only", action="store_true", help="Export QA keyframes per combo instead of MP4s.")
     args = parser.parse_args()
 
     render_script = Path(__file__).resolve().parent / "render_html_to_mp4.py"
     args.out_dir.mkdir(parents=True, exist_ok=True)
-
-    # Copy themes.json once up-front to avoid parallel file-copy races
-    themes_src = Path(__file__).resolve().parent.parent / "assets" / "themes.json"
-    if themes_src.exists():
-        shutil.copy2(themes_src, args.studio_dir / "themes.json")
 
     valid_combos: list[tuple[str, str]] = []
     for combo in args.combos:
@@ -195,6 +195,8 @@ def main() -> int:
             "--variant", variant,
             "--theme", theme,
         ]
+        if args.overlays:
+            cmd += ["--overlays", args.overlays]
         if args.photo and args.photo.exists():
             cmd += ["--photo", str(args.photo)]
         if args.keyframes_only:

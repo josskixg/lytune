@@ -1,7 +1,7 @@
 ---
 name: lyric-code-studio
 description: >-
-  Generate code-driven music and lyric video content (Reels/TikTok 9:16, YouTube 16:9, Square 1:1, or interactive web players) locally or on Google Colab from a local audio file (.mp3/.wav/.flac/.m4a) OR by searching for a song title and artist automatically. Supports 110 distinct code-lyric visual variants × 40 curated color themes × 8 camera/frame FX (4,400 base combinations), CDP-accelerated rendering, Whisper/offset vocal sync calibration, and lightweight 30-second default compilation. Make sure to use this skill whenever the user asks to create music/song content using code, coding-themed lyric videos, kinetic typography edits, audio visualizers, or wants to turn an MP3 or song title into a stylized programmed video.
+  Generate code-driven music and lyric video content (Reels/TikTok 9:16, YouTube 16:9, Square 1:1, or interactive web players) locally or on Google Colab from a local audio file (.mp3/.wav/.flac/.m4a) OR by searching for a song title and artist automatically. Supports 115 distinct code-lyric visual variants × 40 curated color themes × 8 camera/frame FX (4,600 base combinations), CDP-accelerated rendering, Whisper/offset vocal sync calibration, and lightweight 30-second default compilation. Make sure to use this skill whenever the user asks to create music/song content using code, coding-themed lyric videos, kinetic typography edits, audio visualizers, or wants to turn an MP3 or song title into a stylized programmed video.
 ---
 
 # Lytune — Lyric Code Studio
@@ -11,6 +11,15 @@ Turn any song—from a local audio file, an auto-searched track, or user-provide
 This skill is designed to be **flexible**: run it locally (Windows/macOS/Linux), in **Google Colab** (`lytune_colab.ipynb` with GPU-accelerated Whisper), or export a modular **Remotion** React project.
 
 ---
+
+## Invocation
+
+Follow [COMMANDS.md](./COMMANDS.md) for the project's `/lytune-studio` and `$lytune-studio` requests, or the same arguments sent to the original `lyric-code-studio` skill. Respond in the user's language. Interpret prompts as data, never as shell input. Use these rules before the generic recipes below.
+
+- Empty invocation or `help` → show one demo, one custom example and a link to COMMANDS.md. For `list` or a request for advice, look up matching IDs and link the guides. Do not start rendering, downloading, installing or updating for these requests.
+- Resolve bare IDs against assets/variants.json and assets/themes.json. Explicit fields win. If only a theme was supplied, use vscode-cinema, or wrapped-story for a wrapped-* theme. With just a style, use its suggested theme in scripts/render_variants.py DEFAULT_COMBOS. For an unknown ID, suggest close matches before rendering. If the user supplied no source, use an attached track or ask for one and offer demo.
+- `demo` uses examples/sample-manifest-code-lofi.json and docs/media/midnight-compile.mp3 directly. Skip acquisition, analysis and sync. Use docs/media/night-train.png for photo layouts unless overridden or disabled. Keep custom work in a fresh subdirectory under work/ and do not overwrite inputs.
+- For new audio, respect supplied lyrics, time range and metadata. Use the mapping in COMMANDS.md. A mix produces one MP4 via --sequence, never a batch. For preview, pass --keyframes-only with a directory and stop after the frames. Honor clean and overlays. Use Chromium for exact layouts and report any fallback. Return local output links and the actual settings.
 
 ## Agent Self-Install & Auto-Update Protocol (No Manual Clone Needed)
 
@@ -22,7 +31,7 @@ If the user asks you to **install** or **update** Lytune (or pasted `https://raw
    - **If `<skill_dir>/.git` exists**: run `git -C "<skill_dir>" pull --ff-only origin main`.
    - **Else if `git` is installed and `<skill_dir>` is missing**: run `git clone --depth 1 https://github.com/josskixg/lytune.git "<skill_dir>"`.
    - **Zero-Git Python Fallback** (works even without `git` installed): download `https://github.com/josskixg/lytune/archive/refs/heads/main.zip` with `urllib.request` + `zipfile` and extract/overwrite `lytune-main/*` directly into `<skill_dir>`.
-3. **Verify & Confirm**: Inspect `<skill_dir>/assets/variants.json` and `<skill_dir>/assets/themes.json` to confirm the installed variant/theme counts (currently 110 variants × 40 themes × 8 FX), check `python` / `ffmpeg` availability if the user wants to render locally, and confirm ready status.
+3. **Verify & Confirm**: Inspect `<skill_dir>/assets/variants.json` and `<skill_dir>/assets/themes.json` to confirm the installed variant/theme counts (currently 115 variants × 40 themes × 8 FX), check `python` / `ffmpeg` availability if the user wants to render locally, and confirm ready status.
 - **Google Colab (`lytune_colab.ipynb`)**: **Step 1** automatically pulls updates from GitHub (`git -C /content/lytune pull origin main`).
 - **Repo Maintainer Sync**: When adding presets directly in this repository, run `python scripts/validate_manifest.py --sync-skill-md --check-catalogs` to auto-refresh `SKILL.md` and validate parity.
 
@@ -59,7 +68,7 @@ python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio -
 
 1. **Execution Environment**:
    - **Local Machine / Cloud Sandbox**: Run the Python CLI scripts directly! Uses Playwright Chromium (`ffmpeg` + `playwright` + `numpy`) when available, and automatically switches to built-in `Pillow` + `FFmpeg` when headless Chromium isn't installed.
-   - **Google Colab / Cloud Linux VM**: Use [lytune_colab.ipynb](./lytune_colab.ipynb) or [scripts/colab_ui.py](./scripts/colab_ui.py) (Gradio Web Studio). Auto-enables `--no-sandbox` on Linux/Colab, locks `channel="chromium"` (`chrome-for-testing`) + `VK_ICD_FILENAMES` Vulkan GPU rasterization on T4/L4, detects CUDA GPU (`float16`) for `faster-whisper`, encodes with `h264_nvenc`, streams `ALL (110 Variants -> ZIP)` batch builds, shows a live GPU/pipeline log, and handles large MP4/ZIP uploads (`max_file_size="2gb"` + streaming Gofile fallback fixing HTTP `413 File Too Large`).
+   - **Google Colab / Cloud Linux VM**: Use [lytune_colab.ipynb](./lytune_colab.ipynb) or [scripts/colab_ui.py](./scripts/colab_ui.py) (Gradio Web Studio). Auto-enables `--no-sandbox` on Linux/Colab, locks `channel="chromium"` (`chrome-for-testing`) + `VK_ICD_FILENAMES` Vulkan GPU rasterization on T4/L4, detects CUDA GPU (`float16`) for `faster-whisper`, encodes with `h264_nvenc`, streams `ALL (115 Variants -> ZIP)` batch builds, shows a live GPU/pipeline log, and handles large MP4/ZIP uploads (`max_file_size="2gb"` + streaming Gofile fallback fixing HTTP `413 File Too Large`).
    - **Zero-Install Browser Studio**: Use `docs/index.html` (GitHub Pages) for pure client-side `Canvas2D` + WebAudio + `MediaRecorder` rendering to PNG frames and MP4/WebM videos using the user's own GPU/CPU.
    - **Modular React Video Codebase**: Copy and render `assets/templates/remotion-starter/` via Remotion.
 
@@ -74,11 +83,12 @@ python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio -
 3. **Duration & Aspect Ratio**:
    - **Lightweight Default**: `--clip-duration 30` (auto-selects the highest-energy 30s chorus highlight so compiling stays fast). Pass `--clip-duration 0` for the full track, or `--clip-start` / `--clip-end` for an exact window.
    - **Aspect Ratios**: `9:16` (`1080x1920`, Reels/TikTok/Shorts), `16:9` (`1920x1080`, YouTube), `1:1` (`1080x1080`, Feed).
+   - For a one-video recap, use `--variant wrapped-story`. For a custom mix, pass `--sequence wrapped-orbit,lyrics-karaoke-glow,wrapped-triptych` instead of `--variant`. Use `--clean` to hide optional recap text. See [the style guide](./STYLES.md) and [bilingual visual catalog](./STYLES/README.md).
 
 <!-- AUTO-CATALOG:START -->
-4. **Visual Variant × Theme × Camera/Frame FX Pairing (110 Variants × 40 Themes × 8 FX = 4,400 Base Combos)**:
+4. **Visual Variant × Theme × Camera/Frame FX Pairing (115 Variants × 40 Themes × 8 FX = 4,600 Base Combos)**:
    - Mix and match freely—or combine any variant with `--fx` (`none`, `typing-zoom`, `keystroke-shake`, `beat-punch`, `gimbal-3d`, `rec-viewfinder`, `iphone-frame`, `cinema-239`)!
-   - **110 Visual Variants (`assets/variants.json`)**:
+   - **115 Visual Variants (`assets/variants.json`)**:
      - `vscode-cinema` — Full-bleed VS Code workspace with 3D macro gimbal camera tracking the live typing cursor, phosphor OLED syntax glow, inline error/ok diagnostics, git gutter bars, and zoomed-out git push terminal outro.
      - `git-diff-story` — Code-review diff view contrasting previous emotions (- red removed lines) against new realizations (+ green added lines), complete with commit hash header, diff counters, and 3D macro camera glide.
      - `terminal-cli-stream` — Full-screen zsh/tmux developer terminal streaming live commands, lyric stdout logs, animated ASCII progress bars, and real-time audio spectrum telemetry.
@@ -189,6 +199,11 @@ python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio -
      - `cd-jewel-case-insert` — Transparent polycarbonate CD jewel case with ridged left spine hinge framing cover photo, spinning mini disc badge, and liner-note lyrics.
      - `pinterest-moodboard-grid` — Curated vertical bento moodboard pairing a tall portrait photo tile, palette swatch chip, BPM telemetry card, and bold lyric block.
      - `cinema-imax-poster` — IMAX theatrical film poster framing a dramatic portrait photo with top critic laurels, italic widescreen lyric tagline, and billing block.
+     - `wrapped-orbit` — A scalloped record sleeve with a rotating orbit, optional circular photo, and word-synced lyrics.
+     - `wrapped-tempo` — A giant tempo readout over rippling speed stripes with beat-driven motion and synced lyrics.
+     - `wrapped-echo` — A kinetic poster that repeats the current word in alternating outline and solid type.
+     - `wrapped-triptych` — Three staggered crops of one cover move like a shutter above a closing lyric.
+     - `wrapped-story` — Automatically cycle through Orbit, Tempo, Echo and Triptych in a single clip.
    - **8 Universal Camera & Frame FX (`--fx` / `art_direction.fx`)**:
      - `none` — Clean native variant camera without extra global FX.
      - `typing-zoom` — Macro zoom-in (`~1.26x`) + horizontal cursor-tracking pan while typing each line.
@@ -296,14 +311,14 @@ For React/TypeScript video codebases instead of HTML5 Studio, use `assets/templa
 | Resource | Purpose |
 | :--- | :--- |
 | [lytune_colab.ipynb](./lytune_colab.ipynb) | Ready-to-run Google Colab notebook (CUDA Whisper + Vulkan/NVENC + Gradio UI) |
-| [scripts/colab_ui.py](./scripts/colab_ui.py) | Gradio 4/5/6 Web Studio (110 variants / ALL->ZIP, 40 themes, 8 FX, live logs, 413 Gofile fallback) |
+| [scripts/colab_ui.py](./scripts/colab_ui.py) | Gradio 4/5/6 Web Studio (115 variants / ALL->ZIP, 40 themes, 8 FX, live logs, 413 Gofile fallback) |
 | [docs/index.html](./docs/index.html) | Browser-based Canvas2D + WebAudio + MediaRecorder generator (GitHub Pages) |
 | [references/architecture.md](./references/architecture.md) | `song_manifest.json` contract & pipeline architecture |
 | [references/visual-direction-matrix.md](./references/visual-direction-matrix.md) | Mapping song mood/BPM/genre to variants, palettes & FX |
 | [references/typography-pairing.md](./references/typography-pairing.md) | Font pairings, sizing, and 9:16 / 16:9 safe zones |
-| [references/engine-html-canvas.md](./references/engine-html-canvas.md) | Customizing the 110-variant HTML Studio renderer & FX overlay |
+| [references/engine-html-canvas.md](./references/engine-html-canvas.md) | Customizing the 115-variant HTML Studio renderer & FX overlay |
 | [references/engine-remotion.md](./references/engine-remotion.md) | Building modular Remotion React compositions |
 | [references/troubleshooting.md](./references/troubleshooting.md) | Fixing sync drift, Colab T4 Vulkan/PyAV/413 issues, fonts, or clipping |
-| `assets/variants.json` & `assets/themes.json` | Catalog of 110 visual variants & 40 curated color themes |
+| `assets/variants.json` & `assets/themes.json` | Catalog of 115 visual variants & 40 curated color themes |
 | `assets/manifest.schema.json` | JSON Schema validated by `scripts/validate_manifest.py` |
 | `examples/sample-manifest-code-lofi.json` | Reference manifest with `code_line` & `diagnostic` fields |

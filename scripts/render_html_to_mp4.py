@@ -398,6 +398,10 @@ def _resolve_photo_path(args: argparse.Namespace, manifest: dict[str, Any]) -> P
 
 def _variant_archetype(variant_id: str) -> str:
     v = variant_id.lower()
+    if v == "wrapped-tempo":
+        return "audio_hud"
+    if v == "wrapped-echo":
+        return "social_card"
     photo_keys = (
         "wrapped", "lockscreen", "apple-music-sing", "vogue", "photocard", "digicam",
         "kodak", "scrapbook", "newspaper", "vinyl", "museum", "canvas-loop", "polaroid",
@@ -457,7 +461,6 @@ def render_with_pillow(
         return render_with_ffmpeg_lavfi(args, clip_start, clip_duration)
 
     art = json.loads(json.dumps(manifest.get("art_direction", {})))
-    variant = args.variant or str(art.get("variant") or "vscode-cinema")
     theme_id = args.theme or str(art.get("theme") or "vscode-neon-tokyo")
     fx_mode = args.fx if args.fx != "none" else str(art.get("fx") or "none")
     if args.theme:
@@ -569,7 +572,7 @@ def render_with_pillow(
             cx_a, cy_a = (W // 3, int(H * 0.30)) if r_idx % 2 == 0 else (int(W * 0.72), int(H * 0.68))
             bg_draw.ellipse((cx_a - rad, cy_a - rad, cx_a + rad, cy_a + rad), fill=col)
 
-    archetype = _variant_archetype(variant)
+    scenes = [(vid, _variant_archetype(vid)) for vid in args.scenes]
     safe_kw_re = re.compile(r"\b(const|let|var|await|async|return|if|else|for|while|function|import|from|true|false)\b")
 
     def draw_code_tokens(draw: Any, x0: int, y0: int, text_slice: str, font: Any, max_w: int) -> tuple[int, int]:
@@ -608,15 +611,23 @@ def render_with_pillow(
         pad = int(84 * scale)
         focus_pt: tuple[float, float] | None = None
 
+        variant, archetype = scenes[min(len(scenes) - 1, int(progress * len(scenes)))]
+
         # Top metadata bar (track / BPM / variant chip)
         chip_y = int(pad * 0.85)
-        badge_txt = f"LYTUNE  |  {variant.upper()}  |  {round(bpm)} BPM"
-        draw.rounded_rectangle((pad, chip_y, min(W - pad, pad + int(580 * scale)), chip_y + int(44 * scale)), radius=14, fill=_blend_rgb(c_surf, c_bg, 0.25), outline=c_acc, width=2)
-        draw.text((pad + int(18 * scale), chip_y + int(10 * scale)), badge_txt, font=f_hud, fill=c_acc)
+        badges = []
+        if "watermark" in args.overlays:
+            badges.append("LYTUNE")
+        if "labels" in args.overlays or not variant.startswith("wrapped-"):
+            badges.extend([variant.upper(), f"{round(bpm)} BPM"])
+        if badges:
+            badge_txt = "  |  ".join(badges)
+            draw.rounded_rectangle((pad, chip_y, min(W - pad, pad + int(580 * scale)), chip_y + int(44 * scale)), radius=14, fill=_blend_rgb(c_surf, c_bg, 0.25), outline=c_acc, width=2)
+            draw.text((pad + int(18 * scale), chip_y + int(10 * scale)), badge_txt, font=f_hud, fill=c_acc)
 
         # Header artist/title
         hd_y = chip_y + int(60 * scale)
-        hd_label = f"{artist_str} — {title_str}"
+        hd_label = " — ".join(v for k, v in (("artist", artist_str), ("title", title_str)) if k in args.overlays)
         while len(hd_label) > 8 and draw.textbbox((0, 0), hd_label, font=f_meta)[2] > (W - pad * 2):
             hd_label = hd_label[:-4] + "..."
         draw.text((pad, hd_y), hd_label, font=f_meta, fill=c_mut)
@@ -641,7 +652,8 @@ def render_with_pillow(
                 draw.rounded_rectangle((ax0, ay0, ax0 + art_sz, ay0 + art_sz), radius=int(22 * scale), fill=c_surf, outline=c_sec, width=2)
                 initials = "".join(ch for ch in title_str[:2].upper() if ch.isalnum()) or "LT"
                 bb_i = draw.textbbox((0, 0), initials, font=f_lyric)
-                draw.text(((W - (bb_i[2] - bb_i[0])) // 2, cy_art - (bb_i[3] - bb_i[1]) // 2), initials, font=f_lyric, fill=c_acc)
+                if "initials" in args.overlays:
+                    draw.text(((W - (bb_i[2] - bb_i[0])) // 2, cy_art - (bb_i[3] - bb_i[1]) // 2), initials, font=f_lyric, fill=c_acc)
             lyric_top = ay0 + art_sz + int(56 * scale)
         elif archetype == "audio_hud":
             # 28-band beat-reactive graphic spectrum
@@ -826,7 +838,7 @@ def render_with_pillow(
     total_frames = max(1, int(round(clip_duration * args.fps)))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     vcodec_args, vcodec_label = build_video_codec_args(args.hwaccel, args.preset, args.crf)
-    print(f"[pillow-fallback] {variant} / {theme_id} | {vcodec_label} | {total_frames} frames @ {W}x{H} {args.fps}fps", flush=True)
+    print(f"[pillow-fallback] {', '.join(args.scenes)} / {theme_id} | {vcodec_label} | {total_frames} frames @ {W}x{H} {args.fps}fps", flush=True)
 
     ffmpeg_cmd = [
         "ffmpeg", "-y",
@@ -866,7 +878,12 @@ def main() -> int:
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     parser.add_argument("--fps", type=int, default=30)
-    parser.add_argument("--variant", type=str, default="", help="Override visual variant via URL query.")
+    layouts = parser.add_mutually_exclusive_group()
+    layouts.add_argument("--variant", type=str, default="", help="Override visual variant via URL query.")
+    layouts.add_argument("--sequence", help="Comma-separated layout IDs, spaced evenly across the rendered clip.")
+    text_options = parser.add_mutually_exclusive_group()
+    text_options.add_argument("--overlays", help="Comma-separated watermark,labels,title,artist,initials or none. Default: title,artist,initials.")
+    text_options.add_argument("--clean", dest="overlays", action="store_const", const="none", help="Hide Lytune branding and optional recap text.")
     parser.add_argument("--theme", type=str, default="", help="Override theme palette via URL query.")
     parser.add_argument("--max-duration", type=float, default=30.0, help="Cap render length in seconds (default 30s; 0 = uncapped).")
     parser.add_argument("--preset", type=str, default="fast", help="Encoder speed preset (veryfast/fast/medium).")
@@ -923,6 +940,27 @@ def main() -> int:
         return 0
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    art = manifest.get("art_direction", {})
+    if args.overlays is None:
+        args.overlays = art.get("overlays", ["title", "artist", "initials"])
+    else:
+        args.overlays = [] if args.overlays == "none" else [v.strip() for v in args.overlays.split(",")]
+    if not isinstance(args.overlays, list) or any(v not in ("watermark", "labels", "title", "artist", "initials") for v in args.overlays):
+        parser.error("Use --overlays none or a comma-separated list of watermark,labels,title,artist,initials.")
+    if args.sequence is not None:
+        requested = [v.strip() for v in args.sequence.split(",")]
+    elif args.variant:
+        requested = [args.variant]
+    else:
+        requested = art.get("sequence", [art.get("variant") or art.get("default_variant") or "vscode-cinema"])
+    catalog_path = Path(__file__).resolve().parent.parent / "assets" / "variants.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if not isinstance(requested, list) or not requested:
+        parser.error("Expected a non-empty layout sequence.")
+    for vid in requested:
+        if not isinstance(vid, str) or vid not in catalog:
+            parser.error(f"Unknown layout {vid!r}. Use IDs from assets/variants.json.")
+    args.scenes = [scene for vid in requested for scene in catalog[vid].get("sequence", [vid])]
     clip_start = float(manifest["track"].get("clip_start", 0.0))
     clip_end = float(manifest["track"].get("clip_end", manifest["track"]["duration_sec"]))
     clip_duration = max(0.5, clip_end - clip_start)
@@ -956,9 +994,11 @@ def main() -> int:
     if themes_src.exists() and not (studio_dir / "themes.json").exists():
         virtual_files["themes.json"] = themes_src
 
-    q = ["render=1"]
-    if args.variant:
-        q.append(f"variant={args.variant}")
+    q = ["render=1", f"duration={clip_duration}", "overlays=" + ",".join(args.overlays)]
+    if len(args.scenes) == 1:
+        q.append(f"variant={args.scenes[0]}")
+    else:
+        q.append("sequence=" + ",".join(args.scenes))
     if args.theme:
         q.append(f"theme={args.theme}")
     if args.fx and args.fx != "none":

@@ -1,115 +1,120 @@
 (function () {
   const VARIANTS = [
-    { id: "vscode-cinema", name: "VS Code Cinema", desc: "3D macro camera tracking the cursor, inline diagnostic pills, and a git push terminal outro." },
-    { id: "git-diff-story", name: "Git Diff Story", desc: "Pull Request diff contrasting removed red lines against newly added green code." },
-    { id: "terminal-cli-stream", name: "Terminal CLI Stream", desc: "Live zsh and tmux terminal stream with ASCII progress bars and amplitude meters." },
-    { id: "chat-compiler-split", name: "Split Code + Output", desc: "Dual-pane vertical layout with live code typing above and kinetic lyrics below." },
-    { id: "matrix-hacker-hud", name: "Matrix CRT HUD", desc: "Phosphor CRT scanlines, falling code glyphs, beat radar rings, and bold display lines." },
-    { id: "notebook-markdown", name: "Notebook Cells", desc: "Jupyter In[n] code cells alternating with warm editorial serif Out[n] lyric cards." },
-    { id: "api-postman-response", name: "API JSON Inspector", desc: "REST API POST 200 OK response streaming structured lyric JSON payloads." },
-    { id: "git-blame-timeline", name: "Git Commit Timeline", desc: "Vertical Git branch graph rendering each lyric line as a timestamped commit node." },
-    { id: "ai-chat-prompt", name: "AI Code Agent", desc: "Assistant thread with prompt bubble, live token speed badge, and streaming syntax block." },
-    { id: "spotify-code-card", name: "Glass Player + Code", desc: "Frosted glass player card with a spinning BPM vinyl ring and floating code snippet." },
-    { id: "vim-neovim-zen", name: "Neovim Modal Zen", desc: "Distraction-free Neovim buffer with relative line numbers, block cursor, and lualine bar." },
-    { id: "docker-ci-pipeline", name: "CI/CD Build Pipeline", desc: "Multi-stage workflow stepper with live timestamped build logs and progress bar." },
-    { id: "sql-database-query", name: "SQL Query & Table", desc: "Live-typed SQL query paired with an interactive result table and amplitude bars." },
-    { id: "debugger-stacktrace", name: "Live Debugger Panel", desc: "IDE step-debugger paused at lyric breakpoints with live watch locals and call stack." },
-    { id: "macos-spotlight-cmd", name: "Raycast / Spotlight", desc: "Frosted-glass command palette searching lyric lines and live-typing action snippets." },
-    { id: "bsod-kernel-panic", name: "Kernel Panic Glitch", desc: "Fatal crash screen with chromatic glitch lyric headlines and core-dump progress." },
-    { id: "slack-dev-thread", name: "Dev Chat Thread", desc: "Team channel thread with avatar chips, code blocks, beat reactions, and typing status." },
-    { id: "audio-oscilloscope-ide", name: "Synth Oscilloscope", desc: "Dual-trace harmonic waveform and spectrum canvas with bold lyrics and live code." },
-    { id: "kanban-sprint-board", name: "Linear Sprint Card", desc: "Issue tracker card with priority tags, live code implementation, and 3 sprint lanes." },
-    { id: "retro-bios-boot", name: "Retro BIOS POST", desc: "Double-bordered Award BIOS screen with POST diagnostics and thick block cursor." },
-    { id: "chrome-devtools-network", name: "DevTools Network", desc: "Network waterfall inspector with staggered request bars and JSON/code preview." },
-    { id: "kubernetes-pod-monitor", name: "Kubernetes k9s", desc: "Cluster pod monitor with live status table and streaming kubectl logs." },
-    { id: "figma-design-inspect", name: "Figma Dev Inspect", desc: "Design canvas frame with selection handles, redline sizes, and code drawer." },
-    { id: "regex-live-matcher", name: "Regex101 Matcher", desc: "Live regular expression debugger highlighting matched lyric tokens and groups." },
-    { id: "htop-system-monitor", name: "Linux htop Monitor", desc: "ASCII telemetry meters (CPU/BEAT/SYNC) paired with active process lyrics." },
-    { id: "github-contrib-heatmap", name: "GitHub Heatmap", desc: "16x7 beat-reactive contribution grid and pinned lyric commit card." },
-    { id: "markdown-docs-preview", name: "MDX Docs Split", desc: "Raw MDX markdown source above warm editorial serif rendered preview." },
-    { id: "apple-music-code-stage", name: "Kinetic Focus Stage", desc: "Full-bleed focus lyric stage with faded neighbor lines and bottom code pill." },
-    { id: "hex-memory-dumper", name: "Hex Disassembler", desc: "Live memory dump decoding lyric bytes into hex offsets, ASCII, and opcodes." },
-    { id: "circuit-pcb-trace", name: "PCB Circuit Trace", desc: "45-degree copper traces and signal pulses routing into a central lyric IC." },
-    { id: "npm-package-installer", name: "NPM Install Tree", desc: "CLI dependency tree resolving each lyric phrase as a live package node." },
-    { id: "websocket-packet-sniffer", name: "WebSocket Sniffer", desc: "Bidirectional socket frame log alternating OUT/IN lyric payloads." },
-    { id: "swagger-openapi-spec", name: "GraphQL Playground", desc: "Interactive GraphQL query editor streaming glowing lyric JSON responses." },
-    { id: "cassette-tape-deck", name: "Analog Cassette Deck", desc: "Dual spinning tape reels, 16-bar VU meter, warm lyric, and code strip." },
-    { id: "shader-audio-orb", name: "Audio-Reactive Orb", desc: "Concentric wireframe audio orb with radial beat spikes and floating code." },
-    { id: "redis-cache-monitor", name: "Redis Cache Monitor", desc: "Redis hit-rate telemetry, active key/TTL inspection, and MONITOR feed." },
-    { id: "terraform-plan-diff", name: "Terraform Plan Diff", desc: "IaC plan rendering each lyric as a live-typed HCL resource block." },
-    { id: "blender-node-graph", name: "Shader Node Graph", desc: "Glowing cubic Bezier wires connecting Audio, Lyric Shader, and Code nodes." },
-    { id: "ascii-donut-terminal", name: "3D ASCII Torus", desc: "Generative 3D ASCII donut rotating to BPM alongside lyrics and code." },
-    { id: "polaroid-exif-frame", name: "35mm Film EXIF Card", desc: "Darkroom matte frame pairing serif lyrics with camera EXIF and code." },
-    { id: "drum-machine-sequencer", name: "TR-808 Sequencer", desc: "4x16 beat-synced hardware step matrix, sweeping playhead, and LCD lyric." },
-    { id: "stock-ticker-bloomberg", name: "Quant Sparkline", desc: "Quant ticker with live energy area chart, tick feed, and code formula." },
-    { id: "macos-notification-stack", name: "Notification Stack", desc: "Lockscreen clock with stacked glass notifications expanding the active lyric." },
-    { id: "github-pr-checks", name: "GitHub PR Checks", desc: "PR merge card tracking 4 CI status checks and live implementation code." },
-    { id: "gameboy-pixel-hud", name: "8-Bit RPG Dialogue", desc: "Handheld RPG HUD with HP/MP bars, dialogue box, and [EQUIP CODE] panel." },
-    { id: "ssh-server-motd", name: "Linux SSH MOTD", desc: "Remote SSH login banner with system stats, MOTD lyric quote, and prompt." },
-    { id: "piano-roll-midi", name: "DAW MIDI Piano Roll", desc: "Scrolling MIDI piano roll notes across a glowing playhead + live code." },
-    { id: "qr-matrix-badge", name: "Data Matrix Pass", desc: "Digital pass card with deterministic 11x11 matrix hashed from each lyric." },
-    { id: "browser-console-repl", name: "Console REPL", desc: "Interactive JS/TS REPL alternating evaluated code and lyric outputs." },
-    { id: "zen-typewriter-minimal", name: "Swiss Kinetic Zen", desc: "Generous-whitespace Swiss editorial layout with hairline progress and code." },
-    { id: "wireshark-packet-trace", name: "Wireshark Inspector", desc: "Protocol dissector frame table with hex/ASCII payload pane and TCP lyric segments." },
-    { id: "grafana-metrics-panel", name: "Grafana Dashboard", desc: "Observability stat cards, beat-reactive time-series area graph, and PromQL." },
-    { id: "win95-desktop-dialog", name: "Retro OS 95 Dialog", desc: "Beveled OS 95 dialog window featuring alert icon, lyric message, and code box." },
-    { id: "cinema-letterbox-sub", name: "Cinema Letterbox", desc: "2.39:1 matte letterbox stage with serif widescreen subtitles and camera timecode." },
-    { id: "leetcode-judge-pass", name: "LeetCode Judge", desc: "Coding judge panel pairing lyric solution code with Accepted testcase verdict." },
-    { id: "raytracing-wireframe-cube", name: "3D Wireframe Cube", desc: "Perspective 3D wireframe cube rotating to BPM and beat pulse inside HUD." },
-    { id: "vinyl-record-turntable", name: "Turntable Vinyl Deck", desc: "Spinning vinyl platter with grooves and tonearm paired with synced lyrics." },
-    { id: "git-merge-conflict", name: "Git Merge Conflict", desc: "Merge conflict markers comparing HEAD vs main lyrics and Accept Both strip." },
-    { id: "docker-compose-stack", name: "Docker Compose", desc: "Healthy container stack summary, streaming compose logs, and YAML block." },
-    { id: "neofetch-system-card", name: "Linux Neofetch Card", desc: "Terminal system card with ASCII logo, track specs, color palette, and prompt." },
-    { id: "notion-minimal-doc", name: "Notion Page", desc: "Clean Notion page layout with callout quote block and inline syntax snippet." },
-    { id: "cyber-radar-sonar", name: "Tactical Radar Sonar", desc: "Rotating radar sweep pinging deterministic beat targets alongside HUD lyrics." },
-    { id: "storybook-component-doc", name: "Storybook Spec", desc: "Component workshop rendering LyricCard preview canvas, props table, and JSX." },
-    { id: "matrix-audio-equalizer", name: "LED Equalizer", desc: "24-band segmented LED spectrum analyzer driving kinetic lyrics and DSP code." },
-    { id: "cyber-receipt-thermal", name: "Thermal Code Receipt", desc: "Digital receipt printing itemized lyric timestamps, BPM total, and barcode." },
-    { id: "iphone-imessage-typing", name: "iMessage Midnight Chat", desc: "Authentic iOS midnight chat thread with glowing bubbles, 3-dot typing indicator, and code bar." },
-    { id: "instagram-notes-lyric", name: "Instagram Notes Bubble", desc: "Frosted thought bubble above a glowing avatar ring pairing live BPM pill with synced lyrics." },
-    { id: "cursor-ai-composer", name: "Cursor AI Agent Composer", desc: "AI IDE Composer card with glowing green diff patch, Accept All pill, and kinetic lyric headline." },
-    { id: "lyrics-karaoke-glow", name: "Viral TikTok Word-Pop Glow", desc: "Centered word-by-word typography lighting up each spoken word inside a glowing accent pill." },
-    { id: "iphone-notes-confession", name: "Apple Notes Late-Night Draft", desc: "Minimalist dark iOS Notes draft stamped 02:17 AM typing raw confessions with warm gold cursor." },
-    { id: "macro-cursor-zoom-type", name: "Viral Cursor-Follow Zoom Type", desc: "Macro 1.48x camera panning left-to-right tracking each typed character and neon caret." },
-    { id: "google-search-zoom", name: "Search Bar Autocomplete Zoom", desc: "Close-up zoom-pan across a sleek search bar typing lyrics with live autocomplete chips." },
-    { id: "typewriter-carriage-zoom", name: "Paper Typewriter Carriage Pan", desc: "Editorial paper sheet sliding horizontally like a mechanical typewriter carriage." },
-    { id: "whatsapp-dark-chat", name: "WhatsApp Dark Chat & Voice Note", desc: "Dark WA thread with voice-note waveform pill, outgoing green bubble, and blue ticks." },
-    { id: "capcut-3d-tilt-bounce", name: "Viral 3D Perspective Tilt-Bounce", desc: "Glossy 3D floating card tilting in perspective with beat-synced zoom bounce." },
-    { id: "tiktok-live-stream", name: "TikTok LIVE Comment & Hearts", desc: "Vertical LIVE stream HUD with viewer pill, chat comments, pinned lyric, and hearts." },
-    { id: "arc-browser-url-zoom", name: "Browser Command URL Zoom", desc: "Floating browser command bar zooming across URL slugs above a lyric glass stage." },
-    { id: "handycam-rec-viewfinder", name: "90s Camcorder REC Zoom Frame", desc: "Optical viewfinder with corner focus brackets, REC dot, and dynamic zoom bar." },
-    { id: "instagram-close-friends", name: "IG Story Close-Friends Sticker", desc: "Story progress bars, Close Friends badge, tilted frosted lyric sticker, and code bar." },
-    { id: "spotify-wrapped-poster", name: "Wrapped Aura Kinetic Poster", desc: "Vibrant aura poster with bold stacked lyric typography and TOP 0.01% badge." },
-    { id: "discord-cyber-dm", name: "Discord Dark DM & Rich Presence", desc: "Dark Discord thread with Listening to Track embed card and highlighted code block." },
-    { id: "sublime-minimap-zoom", name: "IDE Minimap & Caret Tracking", desc: "Zoomed editor panning with glowing caret beside a live scrolling code minimap rail." },
-    { id: "kinetic-crash-zoom", name: "Beat-Sync Strobe Crash-Zoom", desc: "High-impact chorus frame with rhythmic zoom punches and RAW 60FPS crop marks." },
-    { id: "cinema-pause-overlay", name: "Streaming Pause HUD Frame", desc: "Darkened pause screen S01:E07 with italic film subtitles and red scrub timeline." },
-    { id: "waveform-seekbar-zoom", name: "Audio Waveform Playhead Zoom", desc: "32-bar interactive waveform lighting up across the center playhead above lyrics." },
-    { id: "sniper-hud-reticle", name: "Tactical Lock-On Zoom Frame", desc: "Contracting tactical reticle brackets locking onto each new lyric with ZOOM 2.8x." },
-    { id: "figma-infinite-canvas", name: "Infinite Canvas Pan & Zoom", desc: "Design canvas panning across an active artboard frame with 164% zoom indicator." },
-    { id: "ai-slash-command-zoom", name: "Slash-Command /lyrics Zoom", desc: "Dark editor zooming onto a typed /lyrics command chip expanding an AI lyric card." },
-    { id: "instant-polaroid-frame", name: "35mm Instant Film Frame", desc: "Gently swaying instant-film frame pairing a glowing window with EXIF code stamp." },
-    { id: "spatial-vision-glass", name: "VisionOS Spatial Glass Stage", desc: "Frosted spatial glass window floating in 3D perspective with bottom grabber bar." },
-    { id: "wrapped-aura-photo", name: "Wrapped Top-Song Photo Card", desc: "#1 TOP SONG aura photo frame with bold stacked kinetic lyrics and listener percentile." },
-    { id: "wrapped-artist-persona", name: "Wrapped Sound-Era Persona Slide", desc: "Glowing circular aura portrait paired with SOUND ERA badge and word-pop lyrics." },
-    { id: "ios-lockscreen-player", name: "iOS 18 Lockscreen Wallpaper Player", desc: "Lockscreen clock over custom photo wallpaper, lyric banner, and frosted Now Playing dock." },
-    { id: "apple-music-sing-cover", name: "Apple Music Blurred Cover & Sing", desc: "Lush blurred photo backdrop with cover thumbnail and oversized word-glow lyrics." },
-    { id: "vogue-magazine-cover", name: "Editorial Fashion Magazine Cover", desc: "High-fashion LYTUNE ISSUE 09 magazine cover over framed photo + serif lyrics." },
-    { id: "kpop-hologram-photocard", name: "K-Pop 3D Holographic Photocard", desc: "3D tilting collector photocard with rainbow foil shimmer and synced caption." },
-    { id: "y2k-cyber-digicam", name: "Y2K CyberShot Digicam LCD", desc: "Digicam viewfinder with green AF brackets, 5.0MP HUD, orange date stamp & subtitles." },
-    { id: "kodak-film-contact", name: "35mm Kodak Film Strip Roll", desc: "Perforated analog film strip with dual photo exposures and cinema lyrics." },
-    { id: "scrapbook-ransom-collage", name: "Paper Cutout Zine & Tape Collage", desc: "Tactile scrapbook print taped with masking tape and cutout highlight lyric words." },
-    { id: "newspaper-front-headline", name: "Vintage Broadsheet Front Page", desc: "Midnight Chronicle newspaper front page featuring framed photo and serif headline." },
-    { id: "vinyl-gatefold-sleeve", name: "Vinyl Record Emerging from Sleeve", desc: "Square photo cover sleeve with spinning vinyl disc sliding halfway out." },
-    { id: "museum-gallery-plaque", name: "Fine-Art Museum Frame & Placard", desc: "Spotlighted museum matted photo frame above exhibition placard lyrics." },
-    { id: "spotify-canvas-loop", name: "Full-Bleed Vertical Canvas Story", desc: "Ken Burns full-bleed photo backdrop with vignette and floating synced lyrics." },
-    { id: "polaroid-clothesline-drop", name: "Hanging Instant Photo Memory", desc: "Swaying instant photo clipped to a string line with handwritten-feel caption." },
-    { id: "couple-chat-wallpaper", name: "Photo Wallpaper + Glass Chat Bubbles", desc: "Custom photo wallpaper behind midnight frosted-glass chat lyric bubbles." },
-    { id: "festival-tour-poster", name: "Concert Lineup & Tour Poster", desc: "Swiss music festival tour poster framing central photo and chorus headline." },
-    { id: "vhs-camcorder-memory", name: "1998 VHS Home-Video Memory", desc: "PLAY ▶ 1998 VHS tape HUD over photo with yellow broadcast subtitles." },
-    { id: "cd-jewel-case-insert", name: "Y2K Clear CD Jewel Case Booklet", desc: "Clear CD jewel-case spine framing photo booklet and synced liner-note lyrics." },
-    { id: "pinterest-moodboard-grid", name: "Aesthetic Bento Moodboard Collage", desc: "Curated bento moodboard combining portrait photo, swatches, BPM & lyric card." },
-    { id: "cinema-imax-poster", name: "Theatrical Movie Poster & Credits", desc: "IMAX theatrical poster framing photo with italic tagline and billing block." },
+    { id: "vscode-cinema", name: "VS Code Cinema", group: "Editors", theme: "vscode-neon-tokyo", desc: "The camera follows the typing cursor across a syntax-highlighted editor. The gutter shows edits and inline diagnostics mark the resolution. In the final shot, the camera pulls back to show the terminal pushing the commit.", indonesian: "Kamera mengikuti kursor saat kode diketik. Penanda di tepi editor memperlihatkan perubahan, lalu pesan diagnostik muncul di samping baris terakhir. Pada penutup, kamera mundur untuk memperlihatkan perintah git push di terminal.", tags: "indie pop romantic late-night coding emotional pop" },
+    { id: "git-diff-story", name: "Git Diff", group: "Editors", theme: "vscode-dracula", desc: "Code-review diff view contrasting previous emotions (- red removed lines) against new realizations (+ green added lines), complete with commit hash header, diff counters, and 3D macro camera glide.", indonesian: "Kamera menyusuri perubahan lirik seperti saat meninjau kode. Baris lama dicoret merah, lalu baris penggantinya muncul dalam warna hijau.", tags: "breakup move-on reflective ballad alt rock" },
+    { id: "terminal-cli-stream", name: "CLI Stream", group: "Retro", theme: "vscode-gruvbox", desc: "Full-screen zsh/tmux developer terminal streaming live commands, lyric stdout logs, animated ASCII progress bars, and real-time audio spectrum telemetry.", indonesian: "Perintah dan lirik mengalir di terminal seperti keluaran program. Deretan karakter menandai posisi lagu, sementara meter di sampingnya mengikuti keras lembutnya suara.", tags: "lo-fi chillhop hip-hop focus beats synth" },
+    { id: "chat-compiler-split", name: "Split Output", group: "Lyrics", theme: "vscode-monokai-pro", desc: "Dual-pane vertical layout: top pane types poetic syntax-highlighted code in real time while the bottom live-preview pane renders bold kinetic display typography synced to every word and beat.", indonesian: "Layar terbagi dua. Saat kode diketik di bagian atas, kata-kata dari lirik yang sama bergerak dalam huruf besar di bawahnya.", tags: "upbeat pop chorus reels viral hooks R&B" },
+    { id: "matrix-hacker-hud", name: "Matrix HUD", group: "Retro", theme: "cyberpunk-glitch", desc: "High-contrast CRT phosphor terminal with falling code rain, concentric beat-reactive radar rings, chromatic glitch bursts on kicks, and oversized monospace lyric statements.", indonesian: "Huruf dan angka berjatuhan di layar bergaya monitor tabung. Lingkaran radar berdenyut mengikuti irama, sesekali diselingi pergeseran warna.", tags: "phonk EDM cyberpunk hyperpop rap" },
+    { id: "notebook-markdown", name: "Notebook Cells", group: "Lyrics", theme: "vscode-nord-frost", desc: "Jupyter-inspired notebook alternating compact code cells (In [n]:) with warm editorial serif/markdown rendered output cards (Out [n]:) that glide into focus smoothly.", indonesian: "Setiap bait menjadi satu sel di Jupyter Notebook. Kode masuk di bagian In, lalu lirik tampil sebagai hasilnya di bagian Out dengan huruf serif.", tags: "acoustic folk galau aesthetic study indie" },
+    { id: "api-postman-response", name: "API Inspector", group: "Data", theme: "vscode-catppuccin", desc: "REST API client UI (POST /api/v1/feelings -> 200 OK) streaming live syntax-highlighted JSON lyric payloads, HTTP status badges, and beat-reactive latency telemetry.", indonesian: "Satu baris lirik dikirim seperti permintaan POST ke server. Setelah status 200 OK muncul, isi respons JSON terisi sedikit demi sedikit.", tags: "backend dev memes indie pop synth pop upbeat" },
+    { id: "git-blame-timeline", name: "Commit Graph", group: "Editors", theme: "lofi-cassette", desc: "Vertical glowing Git branch graph (HEAD -> main) where each lyric lands as a timestamped commit node with short SHA hash, conventional tag, and smooth vertical scroll.", indonesian: "Riwayat Git menjadi garis waktu lagu. Setiap titik mewakili satu perubahan, dan titik yang menyala menandai lirik yang sedang dinyanyikan.", tags: "storytelling nostalgia indie rock reflective" },
+    { id: "ai-chat-prompt", name: "Agent Stream", group: "Editors", theme: "vaporwave-crt", desc: "Modern AI assistant thread pairing a concise lyric prompt with a streaming syntax-highlighted code block, live token-speed indicator, and animated cursor.", indonesian: "Lirik muncul sebagai pertanyaan di ruang obrolan. Asisten pemrograman menjawabnya dengan mengetik kode sambil menampilkan kecepatan penulisan.", tags: "viral tech reels lo-fi coding modern pop synthwave" },
+    { id: "spotify-code-card", name: "Glass Player", group: "Lyrics", theme: "liquid-glass", desc: "Frosted glass music player card with BPM-synced rotating vinyl ring, bold word-highlighted lyrics, audio visualizer bars, and a translucent floating poetic code pill.", indonesian: "Piringan hitam berputar mengikuti tempo di dalam pemutar musik tembus pandang. Potongan kode mengambang di dekat informasi lagu.", tags: "R&B dream pop chill mainstream reels ballad" },
+    { id: "vim-neovim-zen", name: "Neovim", group: "Editors", theme: "vscode-catppuccin", desc: "Minimalist distraction-free Neovim buffer with relative line numbers, block modal cursor, floating lyric banner, and two-row lualine status bar.", indonesian: "Kursor kotak menandai posisi ketikan di editor Neovim. Nomor baris dihitung dari baris aktif, dengan informasi mode di dasar layar.", tags: "lo-fi ambient indie folk late-night coding chill" },
+    { id: "docker-ci-pipeline", name: "Build Pipeline", group: "Data", theme: "vscode-neon-tokyo", desc: "GitHub Actions / Docker multi-stage build runner with 4-step live pipeline stepper, streaming timestamped build logs, and progress telemetry.", indonesian: "Lagu melewati empat tahap seperti proses pengujian dan rilis aplikasi. Penanda tahap berpindah seiring munculnya catatan proses baru.", tags: "electronic synth pop upbeat dev reels hip-hop" },
+    { id: "sql-database-query", name: "SQL Results", group: "Data", theme: "vscode-nord-frost", desc: "Database client executing a live-typed SELECT query over feelings and rendering an interactive result grid with active row highlight and energy meter.", indonesian: "Perintah SQL diketik di atas tabel hasil. Baris lirik yang sedang diputar disorot dan dilengkapi pengukur energi suara.", tags: "indie pop storytelling backend memes groove" },
+    { id: "debugger-stacktrace", name: "Debugger", group: "Editors", theme: "vscode-dracula", desc: "IDE step-debugger paused on active lyric breakpoints with live watch expression state, memory telemetry, and synchronized call-stack frames.", indonesian: "Lirik menjadi titik berhenti saat menelusuri program. Panel di samping kode memperlihatkan nilai variabel dan urutan pemanggilan fungsi.", tags: "breakup alt rock emotional pop reflective" },
+    { id: "macos-spotlight-cmd", name: "Spotlight", group: "Lyrics", theme: "liquid-glass", desc: "Frosted-glass Spotlight/Raycast command palette modal featuring word-highlighted lyric search queries, live-typing action code, and shortcut hints.", indonesian: "Lirik diketik ke kolom pencarian tembus pandang ala Spotlight. Daftar di bawahnya menawarkan tindakan yang berkaitan dengan kode.", tags: "dream pop R&B modern pop aesthetic reels" },
+    { id: "bsod-kernel-panic", name: "Kernel Panic", group: "Retro", theme: "cyberpunk-glitch", desc: "Theme-adaptive fatal exception crash screen with oversized chromatic glitch lyric statements, fault-address code registers, and core-dump progress.", indonesian: "Layar seolah mengalami kegagalan sistem. Warna huruf bergeser dan bilah kemajuan bergerak seakan komputer sedang menyimpan laporan kesalahan.", tags: "phonk hyperpop cyberpunk EDM trap" },
+    { id: "slack-dev-thread", name: "Dev Thread", group: "Messages", theme: "vscode-monokai-pro", desc: "Engineering team channel thread where each lyric arrives as a live message with avatar badge, embedded code block, beat-reactive reactions, and typing indicator.", indonesian: "Bait lagu tersusun seperti percakapan tim di Slack. Avatar, balasan berupa kode, dan reaksi yang muncul mengikuti ketukan memberi petunjuk siapa yang sedang bicara.", tags: "indie pop upbeat dev humor storytelling" },
+    { id: "audio-oscilloscope-ide", name: "Oscilloscope", group: "Music", theme: "vaporwave-crt", desc: "Dual-trace harmonic audio oscilloscope and 32-band spectrum canvas paired with bold word-highlighted lyrics and a live-coding TidalCycles/TS deck.", indonesian: "Dua gelombang suara dan 32 pita frekuensi bergerak bersama musik. Lirik tebal tetap terbaca di antara grafik dan baris kode.", tags: "synthwave electronic EDM city pop lo-fi" },
+    { id: "kanban-sprint-board", name: "Sprint Board", group: "Editors", theme: "editorial-film", desc: "Editorial sprint tracker displaying each lyric as an active ticket card with priority badge, live-typed implementation snippet, and 3-lane sprint flow.", indonesian: "Lirik menjadi kartu tugas di papan proyek dengan tiga kolom. Setiap kartu memuat tanda prioritas dan cuplikan kode.", tags: "acoustic indie rock ballad study vibes" },
+    { id: "retro-bios-boot", name: "BIOS Boot", group: "Retro", theme: "vscode-gruvbox", desc: "Double-bordered CRT Award BIOS POST screen with hardware diagnostics, [ OK ] / [LOAD] boot log lines, block cursor, and function-key footer.", indonesian: "Layar komputer lawas menampilkan pemeriksaan perangkat satu per satu. Penanda OK dan LOAD muncul di samping baris teks dengan kursor kotak.", tags: "chiptune retro vaporwave synth lo-fi" },
+    { id: "chrome-devtools-network", name: "Network Log", group: "Data", theme: "vscode-neon-tokyo", desc: "Browser Network Inspector streaming POST /lyric requests with staggered waterfall timing bars, HTTP status telemetry, and live JSON/code response preview.", indonesian: "Baris lagu dicatat seperti permintaan jaringan di DevTools. Panjang dan posisi batang menunjukkan waktunya, sedangkan panel pratinjau memperlihatkan isi pesan.", tags: "synth pop indie pop dev memes electronic upbeat" },
+    { id: "kubernetes-pod-monitor", name: "Pod Monitor", group: "Data", theme: "code-terminal", desc: "k9s cluster dashboard tracking live pod health, CPU/MEM beat pulses, and streaming kubectl logs paired with syntax-highlighted lyric code.", indonesian: "Tabel Kubernetes menampilkan kondisi tiap pod. Di bawahnya, keluaran perintah kubectl terus bergulir seiring pergantian lirik.", tags: "hip-hop techno cyberpunk coding beats trap" },
+    { id: "figma-design-inspect", name: "Design Inspect", group: "Editors", theme: "liquid-glass", desc: "Interactive design canvas featuring corner selection handles, redline bounding dimensions, word-highlighted lyric typography, and a Dev Mode CSS/code drawer.", indonesian: "Lirik dipilih seperti objek desain di Figma. Titik pegangan dan garis ukuran membingkai teks, lengkap dengan panel pemeriksaan properti.", tags: "dream pop R&B modern pop aesthetic reels UI design" },
+    { id: "regex-live-matcher", name: "Regex Matcher", group: "Editors", theme: "vscode-dracula", desc: "Live regular expression debugger highlighting matched lyric tokens in glowing accent pills alongside captured groups and executable code statements.", indonesian: "Pencocok pola menyorot bagian lirik yang sesuai dengan ekspresi reguler. Hasilnya dipisah ke dalam kelompok agar tiap potongan kata mudah dikenali.", tags: "indie pop rap alt rock lyrical upbeat" },
+    { id: "htop-system-monitor", name: "Process Monitor", group: "Retro", theme: "vscode-gruvbox", desc: "ASCII system resource monitor with 4 beat-reactive telemetry meters (CPU0, CPU1, BEAT, SYNC), active lyric banner, and live process table.", indonesian: "Empat meter di bagian atas monitor Linux bergerak mengikuti musik. Daftar proses di bawahnya ikut berubah saat lagu berjalan.", tags: "lo-fi chillhop focus beats synth deep house" },
+    { id: "github-contrib-heatmap", name: "Contribution Map", group: "Editors", theme: "vscode-catppuccin", desc: "Developer profile heatmap with a deterministic 16x7 beat-reactive contribution grid, streak telemetry, and a pinned lyric commit card.", indonesian: "Petak kontribusi GitHub menyala mengikuti ketukan. Di dekat kisi berukuran 16 × 7 itu, sebuah kartu menampilkan lirik sebagai pesan commit.", tags: "indie folk late-night coding lo-fi reflective pop" },
+    { id: "markdown-docs-preview", name: "MDX Preview", group: "Lyrics", theme: "editorial-film", desc: "Dual-pane documentation editor pairing raw MDX markdown & fenced code above with warm rendered serif editorial typography and a hairline progress bar below.", indonesian: "Bagian atas memperlihatkan cara menulis bait dalam Markdown. Di bawahnya, teks yang sama tampil seperti halaman buku dengan huruf serif dan warna hangat.", tags: "acoustic ballad galau folk study vibes" },
+    { id: "apple-music-code-stage", name: "Music Stage", group: "Lyrics", theme: "liquid-glass", desc: "Full-bleed focus lyric stage with softly faded previous/next lines framing oversized word-by-word highlighted lyrics and a minimalist floating code ticker.", indonesian: "Sorotan berpindah dari kata ke kata di panggung lirik ala Apple Music. Potongan kode tetap terlihat dalam kotak kecil di dekat lirik.", tags: "R&B pop ballad mainstream reels dream pop" },
+    { id: "hex-memory-dumper", name: "Hex Dump", group: "Retro", theme: "cyberpunk-glitch", desc: "Low-level memory inspector decoding active lyric characters into live hex offsets, byte pairs, ASCII columns, and assembly/code instructions.", indonesian: "Teks lagu ditampilkan seperti isi memori komputer. Deretan angka heksadesimal bisa dibandingkan langsung dengan karakter di kolom ASCII.", tags: "phonk EDM cyberpunk industrial hyperpop" },
+    { id: "circuit-pcb-trace", name: "PCB Trace", group: "Retro", theme: "vscode-nord-frost", desc: "Deterministic 45-degree copper trace and via network animated with beat signal pulses around a central microchip displaying lyrics and embedded code.", indonesian: "Pulsa cahaya menyusuri jalur tembaga di papan sirkuit. Semua jalur mengarah ke cip di tengah yang memuat lirik.", tags: "electronic synthwave techno ambient minimal" },
+    { id: "npm-package-installer", name: "Package Install", group: "Retro", theme: "vscode-monokai-pro", desc: "CLI dependency resolver rendering each lyric phrase as an installed package node in an ASCII tree with live spinner, package card, and timing stats.", indonesian: "Setiap baris lagu menjadi paket yang dipasang lewat npm. Susunan bercabang memperlihatkan hubungan antarpaket seiring proses berjalan.", tags: "dev humor indie pop lo-fi coding upbeat" },
+    { id: "websocket-packet-sniffer", name: "WebSocket", group: "Data", theme: "vscode-neon-tokyo", desc: "Real-time bidirectional socket inspector alternating outgoing/incoming lyric frames with expanded payload telemetry and live typing code.", indonesian: "Setiap pesan WebSocket ditandai panah masuk atau keluar. Isi pesan ikut berubah saat lirik beralih ke baris berikutnya.", tags: "synth pop electronic hyperpop tech reels" },
+    { id: "swagger-openapi-spec", name: "OpenAPI", group: "Data", theme: "vscode-catppuccin", desc: "Interactive GraphQL query editor typing structured lyric queries on top while streaming glowing JSON + display lyric responses below.", indonesian: "Kode permintaan API muncul di panel editor. Lirik ditampilkan dalam kartu respons dengan status 200 OK.", tags: "indie pop modern pop R&B lo-fi" },
+    { id: "cassette-tape-deck", name: "Cassette", group: "Music", theme: "lofi-cassette", desc: "Warm retro cassette deck with dual BPM-synced spinning reels, printed track label, 16-bar VU meter, and floating code ticker strip.", indonesian: "Dua gulungan pita kaset berputar mengikuti tempo. Jarum pengukur volume bergerak di dekat potongan kode yang memanjang di tepi pemutar.", tags: "lo-fi chillhop jazzhop nostalgia city pop" },
+    { id: "shader-audio-orb", name: "Audio Orb", group: "Music", theme: "vaporwave-crt", desc: "Concentric wireframe audio orb with radial beat-reactive spikes on canvas paired with centered word-highlighted lyrics and a floating code pill.", indonesian: "Bola dari jaring garis berubah mengikuti suara. Garis-garis memancar keluar setiap kali ketukan masuk, dengan potongan kode mengambang di dekatnya.", tags: "synthwave EDM vaporwave dream pop ambient" },
+    { id: "redis-cache-monitor", name: "Redis Cache", group: "Data", theme: "vscode-dracula", desc: "In-memory Redis server monitor displaying hit-rate telemetry, active key/TTL inspection, and streaming MONITOR lyric commands.", indonesian: "Tampilan Redis memperlihatkan kunci yang sedang dibaca, sisa masa berlakunya, dan persentase data yang ditemukan. Perintah baru terus muncul di bagian MONITOR.", tags: "indie pop synth pop dev memes lo-fi coding electronic" },
+    { id: "terraform-plan-diff", name: "Terraform Plan", group: "Data", theme: "vscode-catppuccin", desc: "Infrastructure-as-code plan view rendering each lyric as a live-typed HCL resource block with resource change summary and apply progress.", indonesian: "Rencana perubahan infrastruktur ditulis dalam blok kode Terraform. Bilah kemajuan menunjukkan sejauh mana perubahan itu sudah diterapkan.", tags: "breakup move-on reflective storytelling alt rock" },
+    { id: "blender-node-graph", name: "Node Graph", group: "Editors", theme: "cyberpunk-glitch", desc: "Visual shader node network with glowing cubic Bezier wires and beat signal pulses connecting Audio Input, Lyric Shader, and Code Output nodes.", indonesian: "Kotak-kotak pengolah warna tersambung lewat kabel melengkung seperti di Blender. Cahaya merambat di sepanjang kabel saat ketukan masuk.", tags: "EDM cyberpunk hyperpop synthwave electronic" },
+    { id: "ascii-donut-terminal", name: "ASCII Donut", group: "Music", theme: "code-terminal", desc: "Real-time deterministic 3D ASCII donut rotating to the track's BPM and energy alongside bold lyric readouts and syntax-highlighted code.", indonesian: "Karakter terminal membentuk donat tiga dimensi yang berputar mengikuti tempo. Lirik dan kode muncul di sekitar bentuk itu.", tags: "chiptune lo-fi techno coding beats retro" },
+    { id: "polaroid-exif-frame", name: "EXIF Frame", group: "Lyrics", theme: "editorial-film", desc: "Darkroom matte frame pairing warm editorial serif lyrics with camera EXIF exposure telemetry, film frame counter, and poetic code strip.", indonesian: "Lirik dicetak dengan huruf serif pada bingkai foto 35 mm. Data kamera dan baris kode di tepinya memberi kesan lembar cetak dari kamar gelap.", tags: "acoustic folk ballad galau nostalgia" },
+    { id: "drum-machine-sequencer", name: "Step Sequencer", group: "Music", theme: "lofi-cassette", desc: "Hardware drum machine grid with a 4x16 beat-synced step matrix, sweeping playhead, LCD lyric screen, and live code bar.", indonesian: "Empat baris tombol membagi pola drum menjadi 16 langkah. Penanda waktu menyapu tombol yang menyala sesuai irama.", tags: "hip-hop chillhop lo-fi trap electronic" },
+    { id: "stock-ticker-bloomberg", name: "Stock Ticker", group: "Data", theme: "vscode-gruvbox", desc: "Financial quant dashboard with live energy/beat area sparkline chart, order-book tick feed, headline lyric, and code formula.", indonesian: "Lirik disajikan seperti kabar pasar di terminal bursa. Grafik harga, daftar pesanan, dan rumus berubah bersama musik.", tags: "phonk upbeat rap hype dev humor" },
+    { id: "macos-notification-stack", name: "Notifications", group: "Messages", theme: "liquid-glass", desc: "Lockscreen clock header with stacked frosted-glass notification cards expanding the active lyric and embedded syntax-highlighted code.", indonesian: "Notifikasi bertumpuk di bawah jam layar kunci. Salah satu kartu kaca buram membuka lebih lebar untuk menampilkan kode.", tags: "R&B dream pop modern pop late-night reels" },
+    { id: "github-pr-checks", name: "PR Checks", group: "Editors", theme: "vscode-neon-tokyo", desc: "Pull Request merge card tracking 4 live CI status checks, active lyric PR title, typing implementation snippet, and merge readiness badge.", indonesian: "Empat pemeriksaan berjalan di kartu pull request GitHub. Statusnya berubah hingga tombol penggabungan kode siap digunakan.", tags: "indie rock upbeat pop dev reels storytelling" },
+    { id: "gameboy-pixel-hud", name: "Pixel RPG", group: "Retro", theme: "vscode-gruvbox", desc: "Handheld RPG battle HUD with HP/MP energy bars, classic dialogue box featuring word-highlighted lyrics, and an [EQUIP CODE] panel.", indonesian: "Lirik muncul di kotak dialog permainan 8-bit. Bilah nyawa dan energi mendampingi pilihan untuk memasang kode sebagai perlengkapan.", tags: "chiptune indie pop retro gaming lo-fi" },
+    { id: "ssh-server-motd", name: "SSH Login", group: "Retro", theme: "vscode-nord-frost", desc: "Clean remote SSH login banner with system MOTD telemetry strip, featured lyric quote card, and live typing shell prompt.", indonesian: "Terminal menyambut pengguna yang baru masuk melalui SSH. Di sela informasi sistem dan baris perintah, lirik tampil sebagai pesan pembuka.", tags: "chill ambient focus beats indie folk lo-fi" },
+    { id: "piano-roll-midi", name: "Piano Roll", group: "Music", theme: "vaporwave-crt", desc: "Digital audio workstation piano roll scrolling deterministic MIDI notes across a glowing playhead paired with bold lyrics and live code.", indonesian: "Balok nada MIDI bergeser melewati garis penunjuk yang menyala. Posisi tiap balok memperlihatkan tinggi nada seperti di editor musik.", tags: "synthwave city pop electronic EDM pop" },
+    { id: "qr-matrix-badge", name: "Matrix Pass", group: "Retro", theme: "vscode-monokai-pro", desc: "Futuristic digital pass card featuring a deterministic 11x11 data-matrix grid hashed from each lyric line alongside code barcode telemetry.", indonesian: "Baris lagu menjadi kartu akses dengan pola kotak 11 × 11. Teks yang sama selalu menghasilkan pola yang sama.", tags: "hyperpop cyberpunk phonk upbeat electronic" },
+    { id: "browser-console-repl", name: "Console REPL", group: "Retro", theme: "vscode-dracula", desc: "Live browser console REPL alternating evaluated code inputs and lyric string outputs with energy diagnostic badges.", indonesian: "Konsol peramban memperlihatkan percakapan singkat antara kode dan lagu. Satu perintah masuk, lalu lirik muncul sebagai nilai yang dikembalikan.", tags: "indie pop dev humor lo-fi coding synth pop" },
+    { id: "zen-typewriter-minimal", name: "Zen Type", group: "Lyrics", theme: "editorial-film", desc: "Generous-whitespace editorial Swiss layout with thin timestamp header, centered word-highlighted lyric, hairline progress, and quiet code line.", indonesian: "Ruang kosong yang luas dan garis tipis mengarahkan mata ke kata yang sedang diketik. Kode hadir dalam ukuran kecil agar lirik tetap menonjol.", tags: "acoustic ambient ballad study vibes indie" },
+    { id: "wireshark-packet-trace", name: "Packet Trace", group: "Data", theme: "vscode-solarized-osaka", desc: "Live network protocol dissector table with color-coded frame rows, hex/ASCII payload pane, and streaming lyric TCP segments.", indonesian: "Tabel bergaya Wireshark mencatat paket yang lewat. Panel di bawahnya mengurai lirik menjadi angka heksadesimal dan karakter ASCII.", tags: "electronic cyberpunk tech reels techno synth pop" },
+    { id: "grafana-metrics-panel", name: "Metrics", group: "Data", theme: "vscode-ayu-mirage", desc: "Dark observability dashboard with live latency/BPM stat cards, beat-reactive time-series area graph, and PromQL lyric annotations.", indonesian: "Musik dipantau lewat panel bergaya Grafana. Kartu angka, grafik berwarna, dan kueri PromQL berbagi tempat dengan lirik.", tags: "synthwave dev memes indie pop deep house upbeat" },
+    { id: "win95-desktop-dialog", name: "Windows 95", group: "Retro", theme: "vscode-synthwave-84", desc: "Nostalgic beveled pixel OS dialog box over teal desktop grid featuring classic title bar, warning/lyric message, and live code textbox.", indonesian: "Lirik menjadi pesan peringatan di jendela bergaya Windows 95. Bingkai timbul, sudut piksel, dan bilah kode melengkapi tampilannya.", tags: "vaporwave chiptune retro lo-fi city pop" },
+    { id: "cinema-letterbox-sub", name: "Letterbox", group: "Lyrics", theme: "vscode-vesper-amber", desc: "2.39:1 matte letterbox film stage with subtle vignette grain, serif widescreen subtitles, camera timecode, and minimalist bottom code bar.", indonesian: "Bidang gambar lebar 2,39 banding 1 diapit dua bilah hitam. Lirik muncul sebagai takarir berhuruf serif, dengan kode di bagian bawah.", tags: "ballad editorial indie folk acoustic film score" },
+    { id: "leetcode-judge-pass", name: "Online Judge", group: "Editors", theme: "vscode-one-dark-pro", desc: "Competitive programming judge UI executing syntax-highlighted lyric solutions against beat testcases with glowing Accepted (0ms) verdict pills.", indonesian: "Kode ditampilkan sebagai jawaban untuk soal pemrograman. Saat pengujian selesai, tanda Accepted muncul bersama waktu eksekusi.", tags: "dev humor coding beats upbeat pop synth pop lo-fi" },
+    { id: "raytracing-wireframe-cube", name: "Wireframe Cube", group: "Music", theme: "arctic-aurora-borealis", desc: "Real-time 3D perspective wireframe cube rotating smoothly to BPM and beat energy inside a sci-fi viewport with kinetic lyrics and code.", indonesian: "Kubus transparan dari garis perspektif berputar mengikuti tempo. Lirik dan kode berada di lapisan depan agar tetap terbaca.", tags: "EDM synthwave cyberpunk electronic hyperpop" },
+    { id: "vinyl-record-turntable", name: "Turntable", group: "Music", theme: "sunset-miami-drive", desc: "Realistic rotating vinyl platter with concentric grooves, angled tonearm tracking progress, word-synced lyrics, and compact code tag.", indonesian: "Piringan hitam beralur berputar di bawah lengan pemutar. Lirik berganti mengikuti posisi lagu.", tags: "lo-fi jazzhop R&B city pop soul" },
+    { id: "git-merge-conflict", name: "Merge Conflict", group: "Editors", theme: "vscode-github-dark", desc: "Interactive merge conflict block contrasting <<<<<<< HEAD emotion with >>>>>>> main lyric resolution and glowing Accept Both action strip.", indonesian: "Dua versi lirik bertemu dalam blok konflik Git. Penanda HEAD dan main memisahkan keduanya sebelum pilihan Accept Both muncul.", tags: "breakup alt rock emo move-on indie rock" },
+    { id: "docker-compose-stack", name: "Compose Stack", group: "Data", theme: "vscode-kanagawa-wave", desc: "Multi-container orchestration feed streaming healthy service containers, live stdout lyric logs, and compose YAML snippets.", indonesian: "Daftar layanan Docker Compose menunjukkan kontainer yang sedang berjalan. Pesan dari tiap layanan bergulir di dekat cuplikan konfigurasi YAML.", tags: "tech reels electronic hip-hop focus beats" },
+    { id: "neofetch-system-card", name: "Neofetch", group: "Retro", theme: "vscode-everforest", desc: "Classic terminal system summary with glowing ASCII art badge, key-value track/BPM stats, palette color blocks, and lyric shell prompt.", indonesian: "Logo dari karakter ASCII membuka kartu informasi ala Neofetch. Rincian lagu dan deretan contoh warna menggantikan informasi komputer.", tags: "lo-fi coding beats ambient indie folk chill" },
+    { id: "notion-minimal-doc", name: "Notion", group: "Lyrics", theme: "vscode-rose-pine", desc: "Clean knowledge-base page card with cover accent bar, callout quote block for word-synced lyrics, and inline syntax-highlighted code block.", indonesian: "Halaman catatan bergaya Notion menempatkan lirik dalam kotak kutipan. Kode pendek menyatu dengan isi dokumen.", tags: "acoustic study vibes dream pop galau aesthetic" },
+    { id: "cyber-radar-sonar", name: "Sonar", group: "Music", theme: "matrix-phosphor-green", desc: "Rotating green/cyan tactical radar sweep on canvas pinging deterministic beat targets alongside bold HUD lyrics and code telemetry.", indonesian: "Garis radar berputar menyapu layar. Titik-titik sasaran menyala mengikuti ketukan di sekitar panel lirik.", tags: "phonk techno EDM trap cyberpunk" },
+    { id: "storybook-component-doc", name: "Storybook", group: "Editors", theme: "cherry-blossom-night", desc: "Frontend component workshop showcasing a live-rendered LyricCard preview canvas paired with interactive props table and JSX code snippet.", indonesian: "Lirik ditampilkan sebagai contoh komponen LyricCard di Storybook. Tabel properti dan cuplikan JSX memperlihatkan bagaimana kartu itu disusun.", tags: "indie pop modern pop R&B UI design upbeat" },
+    { id: "matrix-audio-equalizer", name: "LED Spectrum", group: "Music", theme: "vscode-synthwave-84", desc: "24-band segmented vintage LED graphic equalizer with falling peak-hold caps driving kinetic lyrics and live DSP code.", indonesian: "Dua puluh empat kolom lampu naik dan turun mengikuti rentang frekuensi musik. Titik tertinggi bertahan sejenak sebelum ikut turun.", tags: "EDM synthwave house hip-hop phonk" },
+    { id: "cyber-receipt-thermal", name: "Receipt", group: "Lyrics", theme: "amber-crt-vintage", desc: "Stylized perforated digital receipt printing itemized lyric timestamps, beat subtotal, checksum barcode, and monospace code footer.", indonesian: "Setiap baris lirik tercetak bersama penanda waktunya seperti rincian belanja di struk kasir. Kode batang melengkapi bagian bawah kertas.", tags: "indie pop aesthetic reels R&B lo-fi modern pop" },
+    { id: "iphone-imessage-typing", name: "iMessage", group: "Messages", theme: "imessage-midnight-blue", desc: "Authentic iOS midnight message thread with glowing outgoing bubbles, animated 3-dot typing indicator, Delivered timestamp, and bottom code reaction bar.", indonesian: "Percakapan tengah malam berlangsung dalam gelembung pesan ala iMessage. Tiga titik memberi jeda sebelum balasan berikutnya muncul.", tags: "R&B galau viral reels indie pop late-night" },
+    { id: "instagram-notes-lyric", name: "Instagram Notes", group: "Messages", theme: "matcha-latte-zen", desc: "Floating frosted-glass thought bubble hovering above a glowing avatar ring with live equalizer bars, bold centered lyric, and subtle code footer.", indonesian: "Sepotong lirik muncul di atas avatar seperti catatan singkat di Instagram. Pengukur irama mungil bergerak di dekatnya.", tags: "TikTok IG Reels indie pop dream pop acoustic" },
+    { id: "cursor-ai-composer", name: "AI Composer", group: "Editors", theme: "spotify-emerald-stage", desc: "Modern AI IDE Composer card pairing agent thought chips, glowing green diff patches, Accept All pill, and kinetic lyric headline.", indonesian: "Panel asisten kode menyorot usulan perubahan dengan warna hijau. Lirik tampil bersama pilihan Accept All untuk menerima seluruh perubahan.", tags: "dev memes coding beats synth pop upbeat tech reels" },
+    { id: "lyrics-karaoke-glow", name: "Karaoke Glow", group: "Lyrics", theme: "crimson-velvet-noir", desc: "Oversized centered kinetic word-by-word typography highlighting each spoken word in a glowing accent pill with a quiet code bar below.", indonesian: "Setiap kata mendapat giliran disorot dengan bidang neon. Pergantian sorotan memandu pembaca bernyanyi mengikuti vokal.", tags: "TikTok phonk EDM pop chorus hooks" },
+    { id: "iphone-notes-confession", name: "Notes", group: "Messages", theme: "editorial-film", desc: "Minimalist dark iOS Notes editor stamped Today at 02:17 AM typing raw midnight confessions with blinking yellow cursor and code comment strip.", indonesian: "Lirik terasa seperti pengakuan yang belum dikirim. Jam 02.17, kursor ketik, dan komentar kode melengkapi halaman catatan di ponsel.", tags: "acoustic ballad sad vibes folk storytelling" },
+    { id: "macro-cursor-zoom-type", name: "Macro Cursor", group: "Editors", theme: "vscode-neon-tokyo", desc: "Macro 3D camera zooming 1.48x and panning left-to-right tracking every typed character and neon block caret before pulling back cleanly.", indonesian: "Kamera memperbesar teks hingga 1,48 kali lalu mengikuti ujung kursor. Penonton melihat huruf demi huruf terbentuk dari dekat.", tags: "viral reels TikTok indie pop coding beats synth pop" },
+    { id: "google-search-zoom", name: "Search", group: "Editors", theme: "vscode-github-dark", desc: "Close-up panning across a glowing search bar typing out each lyric with live autocomplete suggestion chips and code query.", indonesian: "Kamera bergerak menyusuri kotak pencarian saat lirik diketik. Saran pencarian muncul di bawahnya mengikuti masukan terbaru.", tags: "TikTok dev humor pop upbeat viral edits" },
+    { id: "typewriter-carriage-zoom", name: "Typewriter", group: "Lyrics", theme: "editorial-film", desc: "Warm editorial paper sheet gliding horizontally like a vintage mechanical typewriter carriage with ink-stamp bounce and monospace footnote.", indonesian: "Lembar kertas bergeser ke kiri setiap kali mesin tik mencetak huruf. Titik ketukan tetap mudah diikuti saat baris bertambah panjang.", tags: "acoustic folk ballad storytelling indie" },
+    { id: "whatsapp-dark-chat", name: "WhatsApp", group: "Messages", theme: "spotify-emerald-stage", desc: "Dark WhatsApp conversation with mengetik indicator, beat-reactive voice-note waveform pill, outgoing green bubble with blue ticks, and code bar.", indonesian: "Lirik hadir sebagai pesan WhatsApp dalam mode gelap. Status mengetik, gelombang pesan suara, dan centang biru memberi jeda di antara balasan.", tags: "galau R&B viral reels Indonesian pop late-night" },
+    { id: "capcut-3d-tilt-bounce", name: "Tilt & Bounce", group: "Lyrics", theme: "vscode-synthwave-84", desc: "Floating glossy 3D lyric card swinging through perspective rotateX/rotateY angles with beat-synced zoom punch and layered glow.", indonesian: "Kartu kaca berayun hingga sisi-sisinya terlihat dari sudut berbeda. Setiap ketukan membuat kartu mendekat sebentar lalu memantul kembali.", tags: "phonk EDM TikTok edits chorus hooks hyperpop" },
+    { id: "tiktok-live-stream", name: "Live Stream", group: "Messages", theme: "crimson-velvet-noir", desc: "Vertical LIVE stream frame with viewer counter pill, scrolling translucent comments, zoomed pinned lyric box, and floating hearts.", indonesian: "Lirik tampil di tengah siaran langsung ala TikTok. Jumlah penonton berubah, komentar bergulir, dan ikon hati melayang ke atas.", tags: "TikTok IG Reels pop EDM live vibes" },
+    { id: "arc-browser-url-zoom", name: "Address Bar", group: "Editors", theme: "cherry-blossom-night", desc: "Floating browser command bar zooming in and panning across https://lytune.dev/ slugs as lyrics type above a glass stage card.", indonesian: "Kamera mendekati bilah perintah peramban. Potongan lirik diketik seperti bagian alamat situs di atas teks utama lagu.", tags: "tech reels synth pop indie UI showcase" },
+    { id: "handycam-rec-viewfinder", name: "Handycam", group: "Lyrics", theme: "amber-crt-vintage", desc: "Retro optical viewfinder with corner focus brackets, blinking red REC dot, battery HUD, dynamic 1.0x-2.4x zoom slider, and lyric subtitle.", indonesian: "Bingkai kamera video membatasi sudut gambar. Indikator REC, penghitung waktu, dan skala pembesaran bergerak selama pengambilan gambar.", tags: "lo-fi city pop nostalgia vaporwave indie rock" },
+    { id: "instagram-close-friends", name: "Close Friends", group: "Messages", theme: "liquid-glass", desc: "Multi-segment IG Story progress bars, green Close Friends star badge, tilted frosted lyric sticker with word-pop, and code reply bar.", indonesian: "Penanda hijau Close Friends muncul di bawah garis durasi Story. Lirik ditempelkan agak miring seperti stiker.", tags: "IG Reels R&B indie pop dream pop galau" },
+    { id: "spotify-wrapped-poster", name: "Wrapped Poster", group: "Wrapped", theme: "sunset-miami-drive", desc: "Vibrant dual-gradient aura orb backdrop with stacked bold poster typography, TOP 0.01% TRACK badge, and monospace code receipt strip.", indonesian: "Huruf besar bertumpuk di atas gradasi warna. Lencana persentase pendengar membuatnya tampak seperti poster rangkuman musik tahunan.", tags: "pop dance year-end TikTok upbeat" },
+    { id: "discord-cyber-dm", name: "Discord DM", group: "Messages", theme: "vscode-one-dark-pro", desc: "Dark Discord channel pairing a live Listening to Track Rich Presence embed card with typing indicator and syntax-highlighted code block.", indonesian: "Pesan pribadi di Discord diselingi kartu Spotify yang menunjukkan lagu yang sedang diputar. Penanda mengetik muncul menjelang balasan.", tags: "gaming dev memes EDM phonk lo-fi" },
+    { id: "sublime-minimap-zoom", name: "Minimap", group: "Editors", theme: "vscode-ayu-mirage", desc: "Close-up zoomed editor panning smoothly with the glowing caret alongside a live scrolling code minimap rail on the right.", indonesian: "Kamera mengikuti kursor dari dekat. Peta kecil di sisi kanan editor ikut bergulir agar posisi ketikan di seluruh dokumen tetap terlihat.", tags: "coding beats synthwave lo-fi ambient" },
+    { id: "kinetic-crash-zoom", name: "Crash Zoom", group: "Lyrics", theme: "cyberpunk-glitch", desc: "High-impact chorus frame with rhythmic focal-length zoom punches, RAW 60FPS corner crop marks, and slammed bold lyric typography.", indonesian: "Saat ketukan masuk, kamera mendadak mendekati lirik tebal lalu menjauh lagi. Tanda batas gambar di sudut memberi kesan rekaman mentah.", tags: "phonk trap EDM rock chorus hype" },
+    { id: "cinema-pause-overlay", name: "Paused Film", group: "Lyrics", theme: "vscode-vesper-amber", desc: "Darkened cinematic streaming pause overlay with S01:E07 title badge, warm yellow italic film subtitle, red scrub bar, and code line.", indonesian: "Tampilan pemutar film membeku seolah penonton baru menekan jeda. Takarir kuning tetap terlihat bersama nomor musim dan episode.", tags: "ballad editorial sad vibes soundtrack indie" },
+    { id: "waveform-seekbar-zoom", name: "Waveform", group: "Music", theme: "arctic-aurora-borealis", desc: "Dense 36-bar interactive audio waveform lighting up cleanly across a center playhead above bold synced lyrics and live code.", indonesian: "Batang gelombang suara menyala saat melewati garis penunjuk di tengah. Lirik dan cuplikan kode terlihat di bawahnya.", tags: "house electronic rap hip-hop pop" },
+    { id: "sniper-hud-reticle", name: "Reticle", group: "Retro", theme: "matrix-phosphor-green", desc: "Contracting tactical reticle brackets locking and zooming onto each new lyric line with live ZOOM 2.8x telemetry and coordinates.", indonesian: "Garis pembidik menyempit di sekitar lirik baru. Kamera memperbesar bagian itu hingga 2,8 kali sebelum berpindah ke baris berikutnya.", tags: "phonk cyberpunk techno trap gaming" },
+    { id: "figma-infinite-canvas", name: "Infinite Canvas", group: "Editors", theme: "vscode-rose-pine", desc: "Dotted design canvas with 164% zoom badge smoothly panning onto an active selection artboard frame paired with JSX lyric code.", indonesian: "Bidang desain bergeser di atas latar bertitik. Angka pembesaran memperlihatkan seberapa dekat kamera melihat teks di kanvas.", tags: "UI design dream pop indie pop modern reels" },
+    { id: "ai-slash-command-zoom", name: "Slash Command", group: "Editors", theme: "imessage-midnight-blue", desc: "Dark editor zooming closely onto a typed /lyrics slash command chip expanding an AI sparkle output card and syntax-highlighted code.", indonesian: "Kamera mendekati perintah /lyrics. Setelah perintah masuk, kilatan kecil mengawali kemunculan jawaban dan ketikan kode.", tags: "AI reels dev memes tech upbeat pop" },
+    { id: "instant-polaroid-frame", name: "Instant Film", group: "Lyrics", theme: "matcha-latte-zen", desc: "Softly swaying instant-film frame featuring a developing gradient exposure window, bold handwritten-style lyric caption, and EXIF code stamp.", indonesian: "Bingkai foto instan berayun perlahan saat warna mulai muncul di bidang gambar. Lirik bergaya tulisan tangan dan data kamera mengisi tepinya.", tags: "nostalgia acoustic indie folk ballad memories" },
+    { id: "spatial-vision-glass", name: "Spatial Glass", group: "Lyrics", theme: "vscode-kanagawa-wave", desc: "Frosted spatial glass window floating in 3D perspective above a glowing bottom grabber bar and angled background code terminal.", indonesian: "Jendela kaca melayang di depan terminal yang tampak kabur. Perbedaan ketajaman membuat lirik di depan terasa terpisah dari deretan kode.", tags: "dream pop future bass electronic aesthetic tech" },
+    { id: "wrapped-aura-photo", name: "Top Song", group: "Wrapped", theme: "wrapped-acid-lime", desc: "Spotify Wrapped-inspired photo stage with #1 TOP SONG pill, neon aura photo frame, bold stacked kinetic lyrics, and listener percentile footer.", indonesian: "Foto sampul menempati posisi pertama di kartu lagu teratas. Lirik bertumpuk di dekat angka peringkat dan persentase pendengar.", tags: "viral reels pop wrapped photo edit R&B" },
+    { id: "wrapped-artist-persona", name: "Sound Era", group: "Wrapped", theme: "wrapped-ultraviolet-aura", desc: "Vibrant personality card pairing a glowing circular aura portrait, SOUND ERA badge, word-pop synced lyrics, and 4-bar audio stats.", indonesian: "Potret bundar dikelilingi lingkaran cahaya di bawah judul Sound Era. Tiga kartu kecil merangkum karakter musiknya dalam angka.", tags: "wrapped indie pop tiktok storytelling" },
+    { id: "ios-lockscreen-player", name: "Lock Screen", group: "Photography", theme: "imessage-midnight-blue", desc: "Authentic iOS lockscreen pairing a 02:17 clock over a custom portrait wallpaper, glowing lyric notification card, and frosted Now Playing dock.", indonesian: "Foto menjadi latar layar kunci ponsel dengan jam 02.17. Lirik tampil sebagai notifikasi di atas kontrol pemutar musik.", tags: "romantic R&B galau aesthetic reels pop" },
+    { id: "apple-music-sing-cover", name: "Sing Cover", group: "Photography", theme: "crimson-velvet-noir", desc: "Lush blurred photo backdrop with floating square cover art, animated track bar, and oversized word-by-word glowing Apple Music Sing lyrics.", indonesian: "Foto yang sama tampil tajam sebagai sampul persegi dan samar sebagai latar. Setiap kata menyala bergantian mengikuti nyanyian.", tags: "karaoke pop ballad R&B mainstream" },
+    { id: "vogue-magazine-cover", name: "Magazine", group: "Photography", theme: "vogue-ivory-noir", desc: "High-fashion magazine front cover (ISSUE 09) layering high-contrast serif headlines and synced lyrics over a framed portrait photo + barcode.", indonesian: "Potret memenuhi sampul majalah mode. Nomor edisi, judul besar, dan kode batang mengapit wajah seperti pada majalah cetak.", tags: "editorial fashion portrait indie hip-hop" },
+    { id: "kpop-hologram-photocard", name: "Holo Card", group: "Photography", theme: "kpop-pastel-holo", desc: "Collectors rounded photocard tilting smoothly in 3D perspective with rainbow holographic foil shimmer sweep, star deco, and synced lyric badge.", indonesian: "Foto menjadi kartu koleksi yang berayun dalam ruang tiga dimensi. Kilau warna pelangi bergeser mengikuti sudut kartu.", tags: "K-pop idol pop fandom edit aesthetic" },
+    { id: "y2k-cyber-digicam", name: "Digicam", group: "Photography", theme: "y2k-chrome-silver", desc: "Nostalgic 2000s digital camera LCD viewfinder with green AF focus brackets, FINE 5.0MP readout, orange date stamp over photo, and subtitle lyrics.", indonesian: "Foto terlihat melalui layar kamera digital era 2000-an. Kotak fokus hijau, informasi resolusi, dan cap tanggal mengelilingi gambar.", tags: "Y2K nostalgia city pop indie memories" },
+    { id: "kodak-film-contact", name: "Film Strip", group: "Photography", theme: "kodak-portra-warm", desc: "Perforated analog film strip roll featuring dual photo exposures with frame numbers, light-leak glow, and warm cinema subtitle lyrics.", indonesian: "Dua cetakan foto tersusun dalam pita film berlubang di kedua sisi. Nomor bingkai dan semburat cahaya hangat menemani lirik seperti takarir film.", tags: "film indie folk acoustic nostalgia ballad" },
+    { id: "scrapbook-ransom-collage", name: "Scrapbook", group: "Photography", theme: "polaroid-golden-hour", desc: "Tactile indie scrapbook collage pairing a masking-taped tilted photo print, cutout highlight lyric tiles, and inked artist stamp.", indonesian: "Foto miring direkatkan dengan selotip di atas beberapa lapis kertas. Setiap kata terlihat seperti potongan dari halaman majalah yang berbeda.", tags: "indie pop punk alt collage aesthetic" },
+    { id: "newspaper-front-headline", name: "Front Page", group: "Photography", theme: "newspaper-ink-sepia", desc: "Editorial newspaper front page (THE MIDNIGHT CHRONICLE) displaying a framed feature photo, bold serif lyric headline, and edition metadata.", indonesian: "Lirik menjadi berita utama di halaman depan The Midnight Chronicle. Huruf serif besar dan foto berita membuatnya tampak seperti koran cetak.", tags: "storytelling acoustic indie rock editorial" },
+    { id: "vinyl-gatefold-sleeve", name: "Vinyl Sleeve", group: "Photography", theme: "vinyl-warm-walnut", desc: "Square photo album sleeve with a grooved vinyl disc sliding halfway out and spinning smoothly to BPM above warm synced liner lyrics.", indonesian: "Piringan hitam menyembul dari sampul album bergambar foto. Alur di permukaannya terlihat saat piringan berputar mengikuti tempo.", tags: "vinyl lo-fi jazzhop soul classic" },
+    { id: "museum-gallery-plaque", name: "Gallery", group: "Photography", theme: "editorial-film", desc: "Spotlighted gallery wall showcasing a matted museum photo frame above a crisp exhibition placard with serif synced lyrics and track provenance.", indonesian: "Sorot lampu mengarah ke foto berbingkai di dinding galeri. Lirik dicetak dengan huruf serif pada plakat keterangan karya.", tags: "classical ambient ballad fine art indie" },
+    { id: "spotify-canvas-loop", name: "Canvas Loop", group: "Photography", theme: "spotify-emerald-stage", desc: "Full-bleed 9:16 photo Canvas with smooth Ken Burns zoom, deep vignette gradient, bold floating synced lyrics, and bottom scrub bar.", indonesian: "Foto memenuhi layar vertikal dan perlahan mendekat. Lirik tetap berada di bagian bawah agar bagian utama foto mudah dilihat.", tags: "reggaeton pop chill spotify canvas viral" },
+    { id: "polaroid-clothesline-drop", name: "Hanging Print", group: "Photography", theme: "polaroid-golden-hour", desc: "Swaying instant-film photo clipped to a warm string line with handwritten-feel caption lyrics and golden-hour ambient glow.", indonesian: "Foto instan berayun di tali jemuran, ditahan oleh penjepit kecil. Lirik di tepi bingkai tampak seperti pesan yang ditulis setelah foto dicetak.", tags: "memories acoustic romantic folk galau" },
+    { id: "couple-chat-wallpaper", name: "Chat Wallpaper", group: "Photography", theme: "cherry-blossom-night", desc: "Dimmed custom photo wallpaper behind frosted-glass midnight chat bubbles exchanging word-synced lyrics and live voice waveform.", indonesian: "Foto diredupkan agar teks percakapan menonjol. Gelembung pesan tembus pandang muncul bergantian dari dua sisi layar.", tags: "couple romantic R&B galau midnight" },
+    { id: "festival-tour-poster", name: "Tour Poster", group: "Photography", theme: "wrapped-tangerine-pop", desc: "Bold Swiss music-festival poster framing the central photo with WORLD TOUR banner, oversized chorus headline lyrics, and ticket barcode.", indonesian: "Tulisan World Tour membingkai foto panggung bersama kode batang tiket. Bagian refrein dicetak sebesar judul utama poster konser.", tags: "rock EDM pop hype live tour" },
+    { id: "vhs-camcorder-memory", name: "VHS Memory", group: "Photography", theme: "amber-crt-vintage", desc: "Retro VHS tape playback HUD (PLAY ▶, SLP, DEC 06 1998) with subtle tracking scanlines over your photo and classic yellow broadcast subtitles.", indonesian: "Foto terlihat seperti cuplikan kaset video dari tahun 1998. Tanda pemutaran dan takarir kuning meniru tampilan rekaman rumahan.", tags: "retro synthwave lo-fi 90s nostalgia" },
+    { id: "cd-jewel-case-insert", name: "CD Booklet", group: "Photography", theme: "y2k-chrome-silver", desc: "Transparent polycarbonate CD jewel case with ridged left spine hinge framing cover photo, spinning mini disc badge, and liner-note lyrics.", indonesian: "Foto mengisi buklet di balik kotak CD bening. Engsel bergerigi dan punggung kotak tetap terlihat di sisi sampul.", tags: "Y2K alt rock pop punk R&B 2000s" },
+    { id: "pinterest-moodboard-grid", name: "Moodboard", group: "Photography", theme: "matcha-latte-zen", desc: "Curated vertical bento moodboard pairing a tall portrait photo tile, palette swatch chip, BPM telemetry card, and bold lyric block.", indonesian: "Potret, contoh warna, dan angka tempo tersusun dalam kisi vertikal. Penonton bisa melihat palet foto dan karakter musik dalam satu tampilan.", tags: "aesthetic dream pop indie pinterest chill" },
+    { id: "cinema-imax-poster", name: "Film Poster", group: "Photography", theme: "vogue-ivory-noir", desc: "IMAX theatrical film poster framing a dramatic portrait photo with top critic laurels, italic widescreen lyric tagline, and billing block.", indonesian: "Foto menjadi gambar utama poster film. Kutipan lirik dicetak miring di atas deretan kredit kecil di bagian bawah.", tags: "soundtrack cinematic orchestral ballad epic" },
+    { id: "wrapped-orbit", name: "Orbit", group: "Wrapped", theme: "wrapped-ultraviolet-aura", desc: "A scalloped record sleeve with a rotating orbit, optional circular photo, and word-synced lyrics.", indonesian: "Dua lapis kelopak bergerigi berputar mengelilingi sampul bundar mengikuti ketukan. Di bawahnya, sorotan warna mengikuti kata yang sedang dinyanyikan.", tags: "dream pop R&B indie" },
+    { id: "wrapped-tempo", name: "Tempo", group: "Wrapped", theme: "wrapped-tangerine-pop", desc: "Rippling bands change with the energy of the track. The central tempo pulses on each beat while the lyric highlights follow the vocal.", indonesian: "Angka tempo berdenyut di tengah pita bergelombang. Gerak pita berubah mengikuti energi musik, sedangkan sorotan lirik mengikuti vokal.", tags: "EDM house synth pop" },
+    { id: "wrapped-echo", name: "Echo", group: "Wrapped", theme: "wrapped-acid-lime", desc: "A kinetic poster that repeats the current word in alternating outline and solid type.", indonesian: "Kata yang sedang dinyanyikan dicetak berulang dalam huruf tebal dan garis luar. Baris lirik lengkap tetap terlihat di bawahnya.", tags: "rap hooks hyperpop" },
+    { id: "wrapped-triptych", name: "Triptych", group: "Wrapped", theme: "cherry-blossom-night", desc: "Three staggered crops of one cover move like a shutter above a closing lyric.", indonesian: "Satu foto dibagi menjadi tiga bidang. Tiap bidang bergeser seperti rana kamera, sementara kutipan lirik muncul di bawahnya.", tags: "nostalgia acoustic city pop" },
+    { id: "wrapped-story", name: "Wrapped Story", group: "Wrapped", theme: "wrapped-acid-lime", desc: "Orbit opens on the cover. Tempo brings in the pulse, Echo follows the current word and Triptych closes on three slices of the same image.", indonesian: "Satu video berganti tampilan secara otomatis. Orbit membuka dengan sampul, Tempo menonjolkan ketukan, Echo mengulang kata aktif, lalu Triptych menutup dengan tiga potongan foto.", tags: "recap medley reels" },
   ];
 
   const THEMES = {
@@ -162,23 +167,22 @@
   };
 
   const DEMO_LYRICS = [
-    { start: 0.5, end: 4.8, text: "Yang patah tumbuh, yang hilang berganti", code: 'const luka = await pulih("perlahan");' },
-    { start: 5.0, end: 9.8, text: "Bilas muka, gosok gigi, evaluasi", code: "await bilasMuka().gosokGigi().evaluasi();" },
-    { start: 10.0, end: 14.5, text: "Tidur sejenak, temui esok pagi", code: 'tidur.sejenak(() => temui("esok pagi"));' },
-    { start: 14.8, end: 19.2, text: "Yang penting bertahan hari ini", code: "while (!selesai) await bertahan(hariIni);" },
-    { start: 19.5, end: 24.0, text: "Semua masalah pasti akan pergi", code: 'return resolve("esok lebih baik");' },
+    {"start": 0.625, "end": 4.375, "text": "Writing lines while the city sleeps", "code": "let lines = await writeWhile(\"city sleeps\");", "words": [{"text": "Writing", "start": 0.625, "end": 1.25, "emphasis": false}, {"text": "lines", "start": 1.25, "end": 1.875, "emphasis": true}, {"text": "while", "start": 1.875, "end": 2.35, "emphasis": false}, {"text": "the", "start": 2.35, "end": 2.65, "emphasis": false}, {"text": "city", "start": 2.65, "end": 3.4, "emphasis": false}, {"text": "sleeps", "start": 3.4, "end": 4.2, "emphasis": true}]},
+    {"start": 4.375, "end": 8.75, "text": "Every beat turns to neon code", "code": "everyBeat.map(() => turnTo(\"neon code\"));", "words": [{"text": "Every", "start": 4.375, "end": 5.0, "emphasis": false}, {"text": "beat", "start": 5.0, "end": 5.75, "emphasis": true}, {"text": "turns", "start": 5.75, "end": 6.35, "emphasis": false}, {"text": "to", "start": 6.35, "end": 6.75, "emphasis": false}, {"text": "neon", "start": 6.75, "end": 7.65, "emphasis": true}, {"text": "code", "start": 7.65, "end": 8.5, "emphasis": true}]},
+    {"start": 8.75, "end": 13.75, "text": "Promise me we won't crash tonight", "code": "return promise.noCrash(\"tonight\");", "words": [{"text": "Promise", "start": 8.75, "end": 9.5, "emphasis": true}, {"text": "me", "start": 9.5, "end": 9.95, "emphasis": false}, {"text": "we", "start": 9.95, "end": 10.35, "emphasis": false}, {"text": "won't", "start": 10.35, "end": 11.1, "emphasis": false}, {"text": "crash", "start": 11.1, "end": 12.1, "emphasis": true}, {"text": "tonight", "start": 12.1, "end": 13.4, "emphasis": false}]}
   ];
 
-  let activeVariant = "vscode-cinema";
-  let activeTheme = "vscode-neon-tokyo";
+  let activeVariant = "wrapped-triptych";
+  let selected = [activeVariant];
+  let scenes = [activeVariant];
+  let activeTheme = "cherry-blossom-night";
   let activeFx = "none";
   let activeAspect = "9:16";
-  let demoTime = 7.2;
-  let totalDur = 24.0;
+  let demoTime = 7.1;
+  let totalDur = 16;
   let isPlaying = false;
   let hasUploadedAudio = false;
   let rafId = 0;
-  let lastTs = 0;
 
   let audioCtx = null;
   let analyser = null;
@@ -187,7 +191,6 @@
   let mediaRecorder = null;
   let recChunks = [];
   let isRecording = false;
-  let recStartTime = 0;
   let objectUrl = null;
   let userPhotoImg = null;
   let userPhotoUrl = null;
@@ -224,10 +227,94 @@
   const recordBtn = document.getElementById("pg-record-video");
   const genStatusEl = document.getElementById("pg-gen-status");
 
+  const overlayInputs = [...document.querySelectorAll("#pg-overlays input")];
+  const overlays = new Set(overlayInputs.filter(el => el.checked).map(el => el.value));
+  overlayInputs.forEach(el => el.addEventListener("change", () => {
+    if (el.checked) overlays.add(el.value);
+    else overlays.delete(el.value);
+    renderStage();
+  }));
+  document.getElementById("pg-clean").addEventListener("click", () => {
+    overlays.clear();
+    overlayInputs.forEach(el => { el.checked = false; });
+    renderStage();
+  });
+
+  const demoPeaks = [0.6,0.72,0.62,0.48,0.44,0.4,0.39,0.35,0.33,0.38,0.3,0.35,0.34,0.3,0.27,0.27,0.24,0.34,0.36,0.27,0.2,0.21,0.19,0.19,0.17,0.21,0.26,0.22,0.19,0.18,0.16,0.15,0.14,0.11,0.22,0.2,0.14,0.16,0.16,0.15,0.12,0.12,0.11,0.6,0.58,0.41,0.35,0.3,0.25,0.23,0.19,0.4,0.33,0.22,0.17,0.13,0.1,0.09,0.09,0.08,0.2,0.17,0.15,0.12,0.1,0.1,0.08,0.08,0.49,0.62,0.63,0.6,0.41,0.49,0.41,0.39,0.35,0.48,0.37,0.4,0.33,0.35,0.24,0.24,0.27,0.23,0.42,0.34,0.23,0.19,0.22,0.15,0.19,0.14,0.19,0.25,0.23,0.19,0.17,0.13,0.15,0.12,0.13,0.2,0.18,0.19,0.13,0.15,0.14,0.12,0.11,0.17,0.55,0.54,0.48,0.33,0.3,0.26,0.23,0.2,0.36,0.32,0.22,0.17,0.13,0.12,0.09,0.09,0.08,0.2,0.18,0.13,0.12,0.1,0.09,0.08,0.07,0.53,0.46,0.71,0.61,0.42,0.52,0.42,0.38,0.39,0.47,0.38,0.38,0.35,0.32,0.26,0.26,0.25,0.19,0.37,0.34,0.26,0.16,0.23,0.22,0.15,0.14,0.27,0.22,0.21,0.22,0.18,0.14,0.15,0.13,0.13,0.23,0.2,0.17,0.14,0.16,0.14,0.13,0.13,0.47,0.35,0.51,0.38,0.3,0.29,0.27,0.23,0.23,0.36,0.3,0.23,0.17,0.13,0.13,0.1,0.08,0.08,0.22,0.16,0.13,0.12,0.11,0.09,0.08,0.08,0.49,0.69,0.64,0.48,0.44,0.36,0.34,0.31,0.32,0.47,0.44,0.4,0.35,0.34,0.28,0.26,0.21,0.19,0.34,0.25,0.2,0.2,0.22,0.22,0.19,0.18,0.26,0.28,0.19,0.18,0.17,0.15,0.14,0.12,0.11,0.19,0.17,0.15,0.13,0.14,0.15,0.13,0.12,0.64,0.64,0.52,0.41,0.31,0.28,0.25,0.22,0.19,0.34,0.31,0.21,0.16,0.15,0.11,0.1,0.08,0.08,0.2,0.16,0.14,0.12,0.11,0.09,0.09,0.07,0.6,0.72,0.71,0.61,0.42,0.47,0.4,0.35,0.34,0.38,0.38,0.34,0.33,0.35,0.3,0.26,0.27,0.34,0.42,0.26,0.23,0.21,0.22,0.19,0.16,0.16,0.25,0.24,0.2,0.18,0.18,0.17,0.15,0.13,0.11,0.22,0.2,0.15,0.16,0.16,0.15,0.12,0.11,0.58,0.6,0.48,0.41,0.3,0.3,0.25,0.19,0.18,0.35,0.3,0.2,0.16,0.12,0.1,0.09,0.08,0.15,0.21,0.17,0.13,0.11,0.1,0.09,0.08,0.07,0.68,0.74,0.71,0.51,0.52,0.44,0.43,0.34,0.37,0.42,0.38,0.38,0.27,0.34,0.23,0.26,0.23,0.39,0.38,0.3,0.24,0.2,0.24,0.2,0.21,0.15,0.28,0.23,0.21,0.19,0.19,0.15,0.14,0.11,0.11,0.2,0.19,0.17,0.13,0.15,0.14,0.14,0.12,0.68,0.63,0.48,0.4,0.34,0.29,0.27,0.22,0.19,0.36,0.28,0.21,0.15,0.13,0.11,0.1,0.09,0.19,0.23,0.16,0.15,0.11,0.1,0.09,0.08,0.07,0.06,0.06,0.05,0.04,0.07,0.06,0.05,0.05,0.03,0.03,0.03,0.02,0.02,0.02,0.01,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+  const isFile = location.protocol === "file:";
+  let demoAudio = "./media/midnight-compile.mp3";
   const audioEl = new Audio();
-  audioEl.preload = "metadata";
+  audioEl.preload = "auto";
   audioEl.playsInline = true;
-  audioEl.crossOrigin = "anonymous";
+  if (isFile) {
+    // Local media files would taint the canvas and silence Web Audio.
+    const bundle = document.createElement("script");
+    bundle.src = "./media/offline.js";
+    bundle.onload = () => {
+      demoAudio = window.LytuneDemo.audio;
+      if (!hasUploadedAudio) audioEl.src = demoAudio;
+      loadDemoCover(window.LytuneDemo.cover);
+      delete window.LytuneDemo;
+    };
+    bundle.onerror = () => {
+      genStatusEl.textContent = "Demo unavailable. Choose an audio file and cover to begin.";
+    };
+    document.head.append(bundle);
+  } else {
+    // A complete blob supports seeking on static hosts without HTTP range requests.
+    fetch(demoAudio).then(response => {
+      if (!response.ok) throw new Error("Demo unavailable");
+      return response.blob();
+    }).then(blob => {
+      demoAudio = URL.createObjectURL(blob);
+      if (!hasUploadedAudio) audioEl.src = demoAudio;
+    }).catch(() => {
+      if (!hasUploadedAudio) genStatusEl.textContent = "Choose an audio file to start playback.";
+    });
+  }
+
+  const wave = document.getElementById("wave");
+  const waveCtx = wave.getContext("2d");
+  let peaks = demoPeaks;
+  function drawWave() {
+    const count = Math.floor(wave.clientWidth / 4);
+    const width = wave.clientWidth * 2;
+    if (width !== wave.width) {
+      wave.width = width;
+      wave.height = 76;
+    }
+    waveCtx.clearRect(0, 0, width, 76);
+    for (let i = 0; i < count; i++) {
+      const start = Math.floor(i / count * peaks.length);
+      const end = Math.ceil((i + 1) / count * peaks.length);
+      const peak = Math.max(0, ...peaks.slice(start, end));
+      const height = Math.max(4, 68 * peak);
+      waveCtx.fillStyle = i / count < demoTime / totalDur ? "#dc4924" : "#a4a49d";
+      waveCtx.fillRect(i * 8, 38 - height / 2, 5, height);
+    }
+  }
+  new ResizeObserver(drawWave).observe(wave);
+
+  async function readWave(file) {
+    peaks = [];
+    if (!audioCtx || file.size > 32 * 1024 * 1024) return;
+    try {
+      const decoded = await audioCtx.decodeAudioData(await file.arrayBuffer());
+      if (audioInput.files[0] !== file) return;
+      const samples = decoded.getChannelData(0);
+      const step = Math.max(1, Math.floor(samples.length / 512));
+      const values = [];
+      for (let i = 0; i < samples.length; i += step) {
+        let max = 0;
+        for (let j = i; j < Math.min(i + step, samples.length); j += 8) {
+          max = Math.max(max, Math.abs(samples[j]));
+        }
+        values.push(max);
+      }
+      peaks = values;
+      drawWave();
+    } catch { /* Playback still works when the waveform decoder lacks a codec. */ }
+  }
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
@@ -297,7 +384,7 @@
       const pulse = clamp01(bass / (8 * 255) * 1.45);
       return { energy, pulse };
     }
-    const beatPhase = (t * (133 / 60)) % 1;
+    const beatPhase = (t * (96 / 60)) % 1;
     const pulse = Math.pow(1 - beatPhase, 2.4);
     const energy = clamp01(0.42 + 0.25 * Math.sin(t * 1.6) + pulse * 0.24);
     return { energy, pulse };
@@ -386,17 +473,18 @@
   }
 
   function drawLyricCenter(c, cx, cy, maxW, lyricTxt, th, pulse, sizePx) {
-    c.font = `800 ${sizePx}px "Bricolage Grotesque", "Space Grotesk", sans-serif`;
-    const lines = wrapLines(c, lyricTxt, maxW).slice(0, 3);
-    const lh = sizePx * 1.18;
+    const fitted = LytuneRecap.fitWords(c, lyricTxt.trim().split(/\s+/), maxW, sizePx * 3.54,
+      sizePx, '"Bricolage Grotesque", "Space Grotesk", sans-serif');
+    const lines = fitted.lines;
+    const lh = fitted.leading;
     const y0 = cy - ((lines.length - 1) * lh) / 2;
-    c.textAlign = "center";
+    c.textAlign = "left";
     c.textBaseline = "middle";
     lines.forEach((ln, i) => {
       c.shadowColor = `${th.accent}${Math.round((0.25 + pulse * 0.35) * 255).toString(16).padStart(2, "0")}`;
       c.shadowBlur = 18;
       c.fillStyle = i === lines.length - 1 ? th.accent : th.text;
-      c.fillText(ln, cx, y0 + i * lh, maxW);
+      for (const part of ln.parts) c.fillText(part.str, cx - ln.width / 2 + part.x, y0 + i * lh);
       c.shadowBlur = 0;
     });
     c.textAlign = "left";
@@ -457,6 +545,7 @@
   }
 
   function estimateCanvasCursor(c, w, h, pad, cw, entry, prog, activeIdx, totalDur, t) {
+    if (LytuneRecap.story.includes(activeVariant)) return { cx: w / 2, cy: h / 2 };
     const typedCode = entry.code.slice(0, Math.max(1, Math.round(entry.code.length * prog)));
     c.save();
     c.font = '500 20px "JetBrains Mono", monospace';
@@ -557,7 +646,7 @@
       c.strokeStyle = "rgba(255,255,255,0.16)"; c.lineWidth = 1.5; c.stroke();
       c.fillStyle = th.accent; c.beginPath(); c.arc(w / 2 - 74, 33, 4.5, 0, Math.PI * 2); c.fill();
       c.fillStyle = "#e2e8f0"; c.font = '600 12px "JetBrains Mono", monospace';
-      c.fillText(`Lytune Audio · ${fmtTime(t)}`, w / 2 - 60, 37);
+      c.fillText(`${overlays.has("watermark") ? "Lytune " : ""}Audio · ${fmtTime(t)}`, w / 2 - 60, 37);
       rr(c, w / 2 - 58, h - 24, 116, 4, 2);
       c.fillStyle = "rgba(255,255,255,0.5)"; c.fill();
     } else if (activeFx === "cinema-239") {
@@ -570,6 +659,7 @@
   }
 
   function drawStudioFrame(t) {
+    activeVariant = LytuneRecap.sceneAt(scenes, t, totalDur);
     const w = canvas.width;
     const h = canvas.height;
     const th = THEMES[activeTheme] || THEMES["vscode-neon-tokyo"];
@@ -584,8 +674,8 @@
     const speakSpan = Math.min(span * 0.90, Math.max(0.9, wordCount * 0.42 + 0.30));
     const prog = clamp01((t - entry.start) / Math.max(0.35, speakSpan));
     const { energy, pulse } = getActiveTelemetry(t);
-    const title = (trackTitleEl && trackTitleEl.value.trim()) || "Evaluasi";
-    const artist = (trackArtistEl && trackArtistEl.value.trim()) || "Hindia";
+    const title = (trackTitleEl && trackTitleEl.value.trim()) || "Midnight Compile";
+    const artist = (trackArtistEl && trackArtistEl.value.trim()) || "LoFi Syntax";
     const slug = makeSlug(title);
     const pad = Math.round(Math.min(w, h) * 0.055);
     const cw = w - pad * 2;
@@ -602,6 +692,14 @@
   }
 
   function drawVariantContent(t, w, h, th, lines, activeIdx, entry, prog, energy, pulse, title, artist, slug, pad, cw, heroSize) {
+    if (LytuneRecap.story.includes(activeVariant)) {
+      LytuneRecap.draw(ctx, {
+        id: activeVariant, t, overlays, palette: th, title, artist, photo: userPhotoImg,
+        bpm: hasUploadedAudio ? null : 96, pulse, energy, entry, progress: prog,
+      });
+      return;
+    }
+    const watermark = overlays.has("watermark");
     // Background ambient glow + dust particles
     const g = ctx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.42, Math.max(w, h) * 0.7);
     g.addColorStop(0, `${th.accent}${Math.round((0.10 + pulse * 0.10) * 255).toString(16).padStart(2, "0")}`);
@@ -619,9 +717,9 @@
       ctx.fill();
     }
 
-    // Specialized visual layouts across 90 variants
+    // Specialized visual layouts across variants
     if (activeVariant === "matrix-audio-equalizer") {
-      drawTopBar(ctx, w, pad, `DSP // ${title.toUpperCase()}`, `133 BPM`, th);
+      drawTopBar(ctx, w, pad, `DSP // ${title.toUpperCase()}`, `96 BPM`, th);
       const topY = pad + 68;
       const eqH = Math.round(h * 0.44);
       rr(ctx, pad, topY, cw, eqH, 14);
@@ -668,7 +766,7 @@
     }
 
     if (activeVariant === "cyber-radar-sonar" || activeVariant === "shader-audio-orb") {
-      drawTopBar(ctx, w, pad, activeVariant === "cyber-radar-sonar" ? `SONAR // ${slug.toUpperCase()}` : `ORB // ${artist.toUpperCase()}`, `133 BPM`, th);
+      drawTopBar(ctx, w, pad, activeVariant === "cyber-radar-sonar" ? `SONAR // ${slug.toUpperCase()}` : `ORB // ${artist.toUpperCase()}`, `96 BPM`, th);
       const cx = w / 2, cy = h * 0.38, rMax = Math.min(w, h) * 0.22;
       if (activeVariant === "cyber-radar-sonar") {
         ctx.strokeStyle = `${th.accent}55`; ctx.lineWidth = 1.5;
@@ -726,7 +824,7 @@
     }
 
     if (activeVariant === "piano-roll-midi" || activeVariant === "drum-machine-sequencer") {
-      drawTopBar(ctx, w, pad, activeVariant === "piano-roll-midi" ? `DAW // ${title.toUpperCase()}` : `TR-808 // ${slug.toUpperCase()}`, `133 BPM`, th);
+      drawTopBar(ctx, w, pad, activeVariant === "piano-roll-midi" ? `DAW // ${title.toUpperCase()}` : `TR-808 // ${slug.toUpperCase()}`, `96 BPM`, th);
       const topY = pad + 68, boxH = Math.round(h * 0.42);
       rr(ctx, pad, topY, cw, boxH, 14);
       ctx.fillStyle = th.surface; ctx.fill();
@@ -749,7 +847,7 @@
         const cols = 16, rows = 4, gap = 6;
         const stepW = (cw - gap * (cols + 1)) / cols;
         const stepH = (boxH - gap * (rows + 1)) / rows;
-        const activeCol = Math.floor(t * (133 / 15)) % cols;
+        const activeCol = Math.floor(t * (96 / 15)) % cols;
         for (let r = 0; r < rows; r++) {
           for (let col = 0; col < cols; col++) {
             const on = (col + r * 3) % (r + 2) === 0;
@@ -775,7 +873,7 @@
       tg.addColorStop(0, "#000080"); tg.addColorStop(1, th.accent);
       ctx.fillStyle = tg; ctx.fillRect(bx + 6, by + 6, cw - 12, 38);
       ctx.fillStyle = "#ffffff"; ctx.font = '700 17px "JetBrains Mono", monospace';
-      ctx.fillText(`${slug}.exe — Lytune OS 95`, bx + 16, by + 26);
+      ctx.fillText(`${slug}.exe — ${watermark ? "Lytune " : ""}OS 95`, bx + 16, by + 26);
       ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(bx + 46, by + 112, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#111"; ctx.font = '900 28px sans-serif'; ctx.textAlign = "center";
       ctx.fillText("!", bx + 46, by + 114); ctx.textAlign = "left";
@@ -798,7 +896,7 @@
       rr(ctx, rx, ry, rw, rh, 12);
       ctx.fillStyle = "#f8fafc"; ctx.fill();
       ctx.fillStyle = "#020617"; ctx.font = '800 20px "JetBrains Mono", monospace'; ctx.textAlign = "center";
-      ctx.fillText(`LYTUNE // ${title.toUpperCase()}`, w / 2, ry + 48);
+      ctx.fillText(`${watermark ? "LYTUNE // " : ""}${title.toUpperCase()}`, w / 2, ry + 48);
       ctx.textAlign = "left"; ctx.font = '500 16px "JetBrains Mono", monospace';
       const slice = lines.slice(Math.max(0, activeIdx - 2), activeIdx + 2);
       slice.forEach((it, idx) => {
@@ -819,7 +917,7 @@
     }
 
     if (activeVariant === "grafana-metrics-panel" || activeVariant === "stock-ticker-bloomberg" || activeVariant === "audio-oscilloscope-ide") {
-      drawTopBar(ctx, w, pad, `${activeVariant.split("-")[0].toUpperCase()} // ${title}`, `${Math.round(energy * 100)}% · 133 BPM`, th);
+      drawTopBar(ctx, w, pad, `${activeVariant.split("-")[0].toUpperCase()} // ${title}`, `${Math.round(energy * 100)}% · 96 BPM`, th);
       const topY = pad + 68, gh = Math.round(h * 0.36);
       rr(ctx, pad, topY, cw, gh, 14);
       ctx.fillStyle = th.surface; ctx.fill();
@@ -856,7 +954,7 @@
     }
 
     if (activeVariant === "iphone-imessage-typing") {
-      drawTopBar(ctx, w, pad, `${artist} · iMessage`, `${title} · 133 BPM`, th);
+      drawTopBar(ctx, w, pad, `${artist} · iMessage`, `${title} · 96 BPM`, th);
       const prevTxt = activeIdx > 0 ? lines[activeIdx - 1].text : `${title} — ${artist}`;
       const inY = pad + 92;
       rr(ctx, pad, inY, Math.round(cw * 0.78), 78, 22);
@@ -887,7 +985,7 @@
     }
 
     if (activeVariant === "instagram-notes-lyric") {
-      drawTopBar(ctx, w, pad, `@${slug}`, `♫ 133 BPM`, th);
+      drawTopBar(ctx, w, pad, `@${slug}`, `♫ 96 BPM`, th);
       const bx = pad + Math.round(cw * 0.08), bw = Math.round(cw * 0.84), by = Math.round(h * 0.21), bh = 148;
       rr(ctx, bx, by, bw, bh, 26);
       ctx.fillStyle = th.surface; ctx.fill();
@@ -1003,7 +1101,7 @@
         ctx.fillStyle = "#a8a29e"; ctx.font = '600 22px "Bricolage Grotesque", sans-serif';
         ctx.fillText(lines[activeIdx - 1].text, pad + 24, cardY + 132, cw - 48);
       }
-      const typedLyric = entry.text.slice(0, Math.max(1, Math.round(entry.text.length * clamp01((t - entry.start) / (span * 0.78)))));
+      const typedLyric = entry.text.slice(0, Math.max(1, Math.round(entry.text.length * prog)));
       ctx.fillStyle = "#fffbeb"; ctx.font = `700 ${Math.round(heroSize * 0.85)}px "Bricolage Grotesque", sans-serif`;
       const wrapped = wrapLines(ctx, typedLyric + "|", cw - 48).slice(0, 3);
       wrapped.forEach((ln, i) => ctx.fillText(ln, pad + 24, cardY + 198 + i * 48, cw - 48));
@@ -1046,7 +1144,7 @@
     if (activeVariant === "google-search-zoom" || activeVariant === "arc-browser-url-zoom" || activeVariant === "ai-slash-command-zoom") {
       const z = (1.16 + Math.sin(prog * Math.PI) * 0.16) * (activeFx === "typing-zoom" ? 1.08 : 1);
       const by = Math.round(h * 0.30);
-      const prefix = activeVariant === "arc-browser-url-zoom" ? "⌘T  https://lytune.dev/" : activeVariant === "ai-slash-command-zoom" ? "/lyrics  " : "⌕  ";
+      const prefix = activeVariant === "arc-browser-url-zoom" ? (watermark ? "⌘T  https://lytune.dev/" : "⌘T  https://music.local/") : activeVariant === "ai-slash-command-zoom" ? "/lyrics  " : "⌕  ";
       const typed = entry.text.slice(0, Math.max(1, Math.round(entry.text.length * Math.min(1, prog * 1.15))));
       ctx.font = '700 20px "Space Grotesk", sans-serif';
       const curX = pad + 24 + Math.min(cw - 52, ctx.measureText(`${prefix}${typed}`).width);
@@ -1167,7 +1265,7 @@
         drawLyricCenter(ctx, w / 2, Math.round(h * (activeVariant === "ios-lockscreen-player" ? 0.58 : 0.72)), cw - 36, entry.text, th, pulse, Math.round(heroSize * 0.96));
         drawTopBar(ctx, w, pad, `${artist} · ${title}`, fmtTime(t), th);
       } else {
-        const badge = activeVariant === "wrapped-aura-photo" ? "#1 TOP SONG" : activeVariant === "vogue-magazine-cover" ? "LYTUNE ISSUE 09" : activeVariant === "y2k-cyber-digicam" ? "FINE 5.0MP · '26 12 06" : activeVariant === "newspaper-front-headline" ? "THE MIDNIGHT CHRONICLE" : `${title.toUpperCase()}`;
+        const badge = activeVariant === "wrapped-aura-photo" ? "#1 TOP SONG" : activeVariant === "vogue-magazine-cover" ? (watermark ? "LYTUNE ISSUE 09" : "ISSUE 09") : activeVariant === "y2k-cyber-digicam" ? "FINE 5.0MP · '26 12 06" : activeVariant === "newspaper-front-headline" ? "THE MIDNIGHT CHRONICLE" : `${title.toUpperCase()}`;
         drawTopBar(ctx, w, pad, badge, fmtTime(t), th);
         const py = pad + 72, ph = Math.round(h * 0.44);
         drawPhotoCover(ctx, pad + 18, py, cw - 36, ph, activeVariant === "wrapped-artist-persona" ? Math.round((cw - 36) / 2) : 20, th, pulse, artist);
@@ -1201,7 +1299,7 @@
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(winX + 24 + i * 18, winY + 22, 5.5, 0, Math.PI * 2); ctx.fill();
       });
       ctx.fillStyle = th.muted; ctx.font = '600 14px "JetBrains Mono", monospace'; ctx.textBaseline = "middle";
-      ctx.fillText(isDiff ? `git diff · ${slug}.ts` : `${slug}.ts — Lytune Studio`, winX + 86, winY + 22, winW - 180);
+      ctx.fillText(isDiff ? `git diff · ${slug}.ts` : `${slug}.ts${watermark ? " — Lytune Studio" : ""}`, winX + 86, winY + 22, winW - 180);
       ctx.textAlign = "right"; ctx.fillStyle = th.accent;
       ctx.fillText(fmtTime(t), winX + winW - 18, winY + 22); ctx.textAlign = "left";
 
@@ -1235,7 +1333,7 @@
       ctx.fillStyle = th.bg;
       ctx.fillRect(winX + 2, termY, winW - 4, 118);
       ctx.fillStyle = "#4ade80"; ctx.font = '600 14px "JetBrains Mono", monospace';
-      ctx.fillText(`dev@lytune $ lytune play --line=${activeIdx + 1}`, winX + 20, termY + 34, winW - 40);
+      ctx.fillText(`${watermark ? "dev@lytune $ lytune" : "dev@music $ audio"} play --line=${activeIdx + 1}`, winX + 20, termY + 34, winW - 40);
       ctx.fillStyle = th.accent; ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
       ctx.fillText(`▶ "${entry.text}"`, winX + 20, termY + 76, winW - 40);
       ctx.restore();
@@ -1280,69 +1378,81 @@
     ctx.fillText(`${artist} — ${title} · ${activeVariant}`, pad, footY + 26, cw);
   }
 
+  let currentTile;
   function renderStage() {
     drawStudioFrame(demoTime);
-    if (titleLabel) titleLabel.textContent = `${activeVariant} / ${activeTheme} (${activeAspect})${activeFx !== "none" ? ` · fx:${activeFx}` : ""}`;
-    if (cmdEl) cmdEl.textContent = `python scripts/render_html_to_mp4.py --variant ${activeVariant} --theme ${activeTheme} --aspect ${activeAspect}${activeFx !== "none" ? ` --fx ${activeFx}` : ""} --max-duration 30`;
+    const activeId = selected.length === 1 ? selected[0] : activeVariant;
+    const tile = tileById.get(activeId);
+    if (tile !== currentTile) {
+      currentTile?.classList.remove("active");
+      currentTile?.setAttribute("aria-pressed", "false");
+      currentTile = tile;
+      currentTile.classList.add("active");
+      currentTile.setAttribute("aria-pressed", "true");
+    }
+    const name = byId.get(activeVariant).name;
+    if (titleLabel.textContent !== name) titleLabel.textContent = name;
+    drawWave();
+    const layout = selected.length === 1 ? "--variant " + selected[0] : '--sequence "' + selected.join(",") + '"';
+    const timing = document.getElementById("pg-timing");
+    const duration = (totalDur / scenes.length).toFixed(2);
+    timing.textContent = scenes.length > 1 ? scenes.length + " scenes · " + duration + "s each" : "1 scene · " + duration + "s";
+    if (cmdEl) {
+      const files = hasUploadedAudio
+        ? " --manifest work/song_manifest.json --audio work/media/audio.mp3 --out work/mix.mp4 "
+        : " --manifest examples/sample-manifest-code-lofi.json --audio docs/media/midnight-compile.mp3 --out mix.mp4 ";
+      const cover = userPhotoImg && !userPhotoUrl ? " --photo docs/media/night-train.png" : "";
+      cmdEl.textContent = "python scripts/render_html_to_mp4.py --studio-dir assets/templates/html-studio" +
+        cover + files +
+        layout + " --theme " + activeTheme + " --width " + canvas.width + " --height " + canvas.height +
+        " --fx " + activeFx + " --max-duration 0" + (overlays.size ? ' --overlays "' + [...overlays].join(",") + '"' : " --clean");
+    }
     if (scrubber) {
       scrubber.max = String(totalDur);
       scrubber.value = String(demoTime.toFixed(2));
     }
     if (timecodeEl) timecodeEl.textContent = `${fmtTime(demoTime)} / ${fmtTime(totalDur)}`;
-    document.querySelectorAll(".variant-tile").forEach((el) => {
-      el.classList.toggle("active", el.dataset.variant === activeVariant);
-    });
   }
 
-  function tick(ts) {
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.1, (ts - lastTs) / 1000);
-    lastTs = ts;
-    if (isPlaying) {
-      if (hasUploadedAudio && !audioEl.paused) {
-        demoTime = audioEl.currentTime || 0;
-        if (audioEl.ended) {
-          stopPlayback();
-          if (isRecording) stopRecording();
-        }
-      } else {
-        demoTime += dt;
-        if (demoTime >= totalDur) {
-          if (isRecording) {
-            demoTime = totalDur;
-            renderStage();
-            stopPlayback();
-            stopRecording();
-            return;
-          }
-          demoTime = 0;
-        }
-      }
-      renderStage();
-      if (isRecording && genStatusEl) {
-        const recSec = Math.max(0, (performance.now() - recStartTime) / 1000);
-        genStatusEl.textContent = `Recording ${fmtTime(recSec)} · Canvas2D + WebAudio · click Stop to save`;
-      }
-      rafId = requestAnimationFrame(tick);
+  function tick() {
+    if (!isPlaying) return;
+    demoTime = audioEl.currentTime || 0;
+    renderStage();
+    if (isRecording && streamDest) {
+      genStatusEl.textContent = "Recording " + fmtTime(demoTime) + " of " + fmtTime(totalDur);
     }
+    rafId = requestAnimationFrame(tick);
   }
 
   function startPlayback() {
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    if (demoTime >= totalDur || audioEl.ended) demoTime = 0;
+    audioEl.currentTime = demoTime;
     isPlaying = true;
-    lastTs = 0;
-    if (playBtn) playBtn.textContent = "❚❚ Pause";
-    if (hasUploadedAudio) audioEl.play().catch(() => {});
+    playBtn.setAttribute("aria-pressed", "true");
+    audioEl.play().catch(() => {
+      if (!isPlaying) return;
+      stopPlayback();
+      if (isRecording) stopRecording();
+      genStatusEl.textContent = "Could not play this audio. Choose a playable file and try again.";
+    });
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(tick);
   }
 
   function stopPlayback() {
     isPlaying = false;
-    if (playBtn) playBtn.textContent = "▶ Play";
-    if (hasUploadedAudio && !audioEl.paused) audioEl.pause();
+    playBtn.setAttribute("aria-pressed", "false");
+    audioEl.pause();
     cancelAnimationFrame(rafId);
   }
+
+  audioEl.addEventListener("ended", () => {
+    demoTime = totalDur;
+    renderStage();
+    stopPlayback();
+    if (isRecording) stopRecording();
+  });
 
   function ensureAudioGraph() {
     if (audioCtx) return;
@@ -1375,11 +1485,13 @@
       if (genStatusEl) genStatusEl.textContent = "MediaRecorder unsupported in this browser; PNG export still works.";
       return;
     }
-    if (hasUploadedAudio) ensureAudioGraph();
+    ensureAudioGraph();
     const cStream = canvas.captureStream(30);
     const tracks = [...cStream.getVideoTracks()];
-    if (hasUploadedAudio && streamDest) {
+    if (streamDest) {
       tracks.push(...streamDest.stream.getAudioTracks());
+    } else {
+      genStatusEl.textContent = "Recording without audio. Select an audio file or open the hosted studio for sound.";
     }
     const mixed = new MediaStream(tracks);
     const mimes = [
@@ -1406,27 +1518,30 @@
       const usedMime = (mediaRecorder && mediaRecorder.mimeType) || mime || "video/webm";
       const ext = usedMime.includes("mp4") ? "mp4" : "webm";
       const blob = new Blob(recChunks, { type: usedMime });
-      const fname = `lytune_${activeVariant}_${activeTheme}.${ext}`;
+      const fname = "lytune_" + (selected.length > 1 ? "mix" : selected[0]) + "_" + activeTheme + "." + ext;
       triggerDownload(blob, fname);
       if (genStatusEl) genStatusEl.textContent = `Saved ${fname} (${(blob.size / 1048576).toFixed(2)} MB)`;
     };
 
-    demoTime = hasUploadedAudio ? (audioEl.currentTime || 0) : 0;
-    if (hasUploadedAudio && audioEl.currentTime >= totalDur - 0.3) audioEl.currentTime = 0;
+    audioEl.currentTime = 0;
+    demoTime = 0;
+    renderStage();
     mediaRecorder.start(250);
     isRecording = true;
-    recStartTime = performance.now();
+    playBtn.disabled = scrubber.disabled = audioBtn.disabled = audioClearBtn.disabled = aspectSelect.disabled = true;
     if (recordBtn) {
-      recordBtn.textContent = "Stop & Save Video";
+      recordBtn.textContent = "Stop & save";
       recordBtn.classList.add("recording");
     }
     startPlayback();
   }
 
   function stopRecording() {
+    stopPlayback();
+    playBtn.disabled = scrubber.disabled = audioBtn.disabled = audioClearBtn.disabled = aspectSelect.disabled = false;
     isRecording = false;
     if (recordBtn) {
-      recordBtn.textContent = "Record Video";
+      recordBtn.textContent = "Record video";
       recordBtn.classList.remove("recording");
     }
     if (mediaRecorder && mediaRecorder.state !== "inactive") {
@@ -1434,90 +1549,184 @@
     }
   }
 
-  // Populate 90 variants dropdown & grid
-  const optFrag = document.createDocumentFragment();
-  const tileFrag = document.createDocumentFragment();
-  VARIANTS.forEach((v, idx) => {
-    const opt = document.createElement("option");
-    opt.value = v.id;
-    opt.textContent = `${String(idx + 1).padStart(2, "0")}. ${v.name}`;
-    optFrag.appendChild(opt);
-
+  const category = document.getElementById("category");
+  const searchInput = document.getElementById("variant-search");
+  const countBadge = document.getElementById("variant-count");
+  const emptyState = document.getElementById("empty");
+  const byId = new Map(VARIANTS.map(v => [v.id, v]));
+  const tileById = new Map();
+  const featured = ["wrapped-triptych", "vscode-cinema", "vinyl-gatefold-sleeve", "wrapped-echo",
+    "ios-lockscreen-player", "cinema-imax-poster", "matrix-audio-equalizer", "wrapped-orbit",
+    "y2k-cyber-digicam", "iphone-imessage-typing", "newspaper-front-headline", "piano-roll-midi"];
+  const ordered = [...new Set([...featured, ...byId.keys()])];
+  for (const group of new Set(ordered.map(id => byId.get(id).group))) {
+    category.add(new Option(group, group));
+  }
+  for (const v of VARIANTS) selectVariant.add(new Option(v.name, v.id));
+  selectVariant.value = selected[0];
+  for (const id of ordered) {
+    const v = byId.get(id);
     const card = document.createElement("button");
     card.type = "button";
     card.className = "variant-tile";
-    card.dataset.variant = v.id;
-    card.dataset.search = `${v.id} ${v.name} ${v.desc}`.toLowerCase();
-    card.innerHTML = `<span class="variant-id">${String(idx + 1).padStart(2, "0")} · ${v.id}</span><h3>${v.name}</h3><p>${v.desc}</p>`;
-    tileFrag.appendChild(card);
-  });
-  selectVariant.appendChild(optFrag);
-  variantGrid.appendChild(tileFrag);
+    card.dataset.variant = id;
+    card.dataset.search = [id, v.name, v.group, v.tags, v.desc, v.indonesian].join(" ").toLowerCase();
+    card.title = v.name + " · " + v.group;
+    const thumbnail = new Image();
+    thumbnail.loading = "lazy";
+    thumbnail.decoding = "async";
+    thumbnail.alt = "";
+    thumbnail.src = "./previews/" + id + ".jpg";
+    const label = document.createElement("span");
+    label.textContent = v.name;
+    card.append(thumbnail, label);
+    variantGrid.append(card);
+    tileById.set(id, card);
+  }
 
-  function setVariant(vid) {
-    activeVariant = vid;
-    selectVariant.value = vid;
+  function filterGallery() {
+    const terms = searchInput.value.toLowerCase().trim().split(/\s+/);
+    let count = 0;
+    for (const [id, card] of tileById) {
+      card.hidden = (category.value && byId.get(id).group !== category.value)
+        || !terms.every(word => card.dataset.search.includes(word));
+      if (!card.hidden) count++;
+    }
+    countBadge.textContent = count === ordered.length ? count + " styles" : count + " / " + ordered.length;
+    emptyState.hidden = count !== 0;
+    variantGrid.scrollTo(0, 0);
+  }
+  searchInput.addEventListener("input", filterGallery);
+  category.addEventListener("change", filterGallery);
+  document.getElementById("clear-filters").addEventListener("click", () => {
+    searchInput.value = category.value = "";
+    filterGallery();
+    searchInput.focus();
+  });
+  filterGallery();
+
+  const guide = document.getElementById("style-notes");
+  document.getElementById("notes-btn").addEventListener("click", () => {
+    const v = byId.get(selected.length === 1 ? selected[0] : activeVariant);
+    document.getElementById("note-name").textContent = v.name;
+    document.getElementById("note-meta").textContent = v.id + " / " + v.theme;
+    document.getElementById("note-en").textContent = v.desc;
+    document.getElementById("note-id").textContent = v.indonesian;
+    const base = isFile ? "../STYLES/" : "https://github.com/josskixg/lytune/blob/main/STYLES/";
+    document.getElementById("note-guide").href = base + v.id + ".md";
+    const shots = ["-verse", "", "-outro"];
+    if (v.id === "vscode-cinema") shots.push("-push");
+    if (v.id === "wrapped-story") shots.splice(2, 0, "-echo");
+    document.getElementById("note-images").replaceChildren(...shots.map((suffix, i) => {
+      const link = document.createElement("a");
+      const image = new Image();
+      image.alt = v.name + ", frame " + (i + 1);
+      link.href = image.src = "./previews/" + v.id + suffix + ".jpg";
+      link.target = "_blank";
+      link.appendChild(image);
+      return link;
+    }));
+    guide.showModal();
+    guide.scrollTop = 0;
+  });
+
+  const help = document.getElementById("help");
+  document.getElementById("help-btn").addEventListener("click", () => {
+    refreshSnippet();
+    help.showModal();
+    help.scrollTop = 0;
+  });
+  if (["#workflow", "#brand", "#quickstart"].includes(location.hash)) help.showModal();
+
+  const sceneList = document.getElementById("pg-scenes");
+
+  function updateScenes() {
+    scenes = LytuneRecap.expand(selected);
     renderStage();
   }
+
+  function setVariant(vid) {
+    selected[0] = vid;
+    selectVariant.value = vid;
+    scenes = LytuneRecap.expand(selected);
+    if (selected.length > 1) {
+      audioEl.currentTime = demoTime = 0;
+    }
+    if (selected.length === 1) setTheme(byId.get(vid).theme);
+    else renderStage();
+  }
+
+  function rebuildSceneList() {
+    sceneList.replaceChildren();
+    selected.slice(1).forEach((vid, index) => {
+      const row = document.createElement("div");
+      row.className = "pg-select-row";
+      const picker = selectVariant.cloneNode(true);
+      picker.removeAttribute("id");
+      picker.setAttribute("aria-label", "Style " + (index + 2));
+      picker.value = vid;
+      picker.addEventListener("change", () => {
+        selected[index + 1] = picker.value;
+        scenes = LytuneRecap.expand(selected);
+        const slot = LytuneRecap.expand(selected.slice(0, index + 1)).length;
+        audioEl.currentTime = demoTime = totalDur * (slot + 0.01) / scenes.length;
+        renderStage();
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "pg-step-btn";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", "Remove style " + (index + 2));
+      remove.addEventListener("click", () => {
+        selected.splice(index + 1, 1);
+        rebuildSceneList();
+        (sceneList.querySelectorAll("select")[index] || document.getElementById("pg-add-scene")).focus();
+      });
+      row.append(picker, remove);
+      sceneList.appendChild(row);
+    });
+    updateScenes();
+  }
+
+  document.getElementById("pg-add-scene").addEventListener("click", () => {
+    selected.push(selected.at(-1) === "wrapped-orbit" ? "wrapped-echo" : "wrapped-orbit");
+    rebuildSceneList();
+    sceneList.lastElementChild.querySelector("select").focus();
+  });
+  document.getElementById("pg-story").addEventListener("click", () => {
+    selected = [...LytuneRecap.story];
+    audioEl.currentTime = demoTime = 0;
+    selectVariant.value = selected[0];
+    rebuildSceneList();
+  });
 
   variantGrid.addEventListener("click", (e) => {
     const card = e.target.closest(".variant-tile");
     if (!card) return;
     setVariant(card.dataset.variant);
-    const stage = document.getElementById("pg-stage") || document.getElementById("playground");
-    if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (matchMedia("(max-width: 1020px)").matches) {
+      document.getElementById("pg-stage").scrollIntoView({ block: "start" });
+    }
   });
 
-  const variantMoreBtn = document.getElementById("variant-more-btn");
-  let variantsExpanded = false;
-  variantGrid.classList.add("mobile-collapsed");
-  if (variantMoreBtn) {
-    variantMoreBtn.hidden = false;
-    variantMoreBtn.addEventListener("click", () => {
-      variantsExpanded = !variantsExpanded;
-      variantGrid.classList.toggle("mobile-collapsed", !variantsExpanded);
-      variantMoreBtn.textContent = variantsExpanded ? "Show fewer variants" : `Show all ${VARIANTS.length} variants`;
-    });
+  function stepVariant(direction) {
+    const visible = ordered.filter(id => !tileById.get(id).hidden);
+    if (!visible.length) return;
+    const i = visible.indexOf(selected[0]);
+    const next = i < 0 ? (direction > 0 ? 0 : visible.length - 1) : (i + direction + visible.length) % visible.length;
+    setVariant(visible[next]);
+    tileById.get(visible[next]).scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-
-  if (prevVarBtn && nextVarBtn) {
-    prevVarBtn.addEventListener("click", () => {
-      const i = VARIANTS.findIndex((v) => v.id === activeVariant);
-      setVariant(VARIANTS[(i - 1 + VARIANTS.length) % VARIANTS.length].id);
-    });
-    nextVarBtn.addEventListener("click", () => {
-      const i = VARIANTS.findIndex((v) => v.id === activeVariant);
-      setVariant(VARIANTS[(i + 1) % VARIANTS.length].id);
-    });
-  }
-
-  const searchInput = document.getElementById("variant-search");
-  const countBadge = document.getElementById("variant-count");
-  if (searchInput && countBadge) {
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
-      let shown = 0;
-      variantGrid.querySelectorAll(".variant-tile").forEach((tile) => {
-        const match = !q || tile.dataset.search.includes(q);
-        tile.style.display = match ? "" : "none";
-        if (match) shown++;
-      });
-      countBadge.textContent = `${shown} / ${VARIANTS.length} variants`;
-      variantGrid.classList.toggle("mobile-collapsed", !q && !variantsExpanded);
-      if (variantMoreBtn) {
-        variantMoreBtn.hidden = Boolean(q);
-        variantMoreBtn.textContent = variantsExpanded ? "Show fewer variants" : `Show all ${VARIANTS.length} variants`;
-      }
-    });
-  }
+  prevVarBtn.addEventListener("click", () => stepVariant(-1));
+  nextVarBtn.addEventListener("click", () => stepVariant(1));
 
   const themeOptFrag = document.createDocumentFragment();
   const swatchFrag = document.createDocumentFragment();
-  Object.entries(THEMES).forEach(([id, t], idx) => {
+  Object.entries(THEMES).forEach(([id, t]) => {
     if (selectTheme) {
       const opt = document.createElement("option");
       opt.value = id;
-      opt.textContent = `${String(idx + 1).padStart(2, "0")}. ${id}`;
+      opt.textContent = id.replace(/^vscode-/, "VS Code · ").replace(/-/g, " ").replace(/\b[a-z]/g, c => c.toUpperCase());
       themeOptFrag.appendChild(opt);
     }
     const btn = document.createElement("button");
@@ -1566,6 +1775,7 @@
       const [cw, ch] = ASPECTS[activeAspect] || [720, 1280];
       canvas.width = cw;
       canvas.height = ch;
+      canvas.parentElement.style.setProperty("--ratio", cw / ch);
       renderStage();
     });
   }
@@ -1577,7 +1787,7 @@
   if (scrubber) {
     scrubber.addEventListener("input", () => {
       demoTime = parseFloat(scrubber.value) || 0;
-      if (hasUploadedAudio) audioEl.currentTime = demoTime;
+      audioEl.currentTime = demoTime;
       renderStage();
     });
   }
@@ -1587,11 +1797,13 @@
     audioInput.addEventListener("change", () => {
       const f = audioInput.files && audioInput.files[0];
       if (!f) return;
+      stopPlayback();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(f);
       audioEl.src = objectUrl;
       hasUploadedAudio = true;
       ensureAudioGraph();
+      readWave(f);
       if (audioNameEl) audioNameEl.textContent = f.name;
       if (audioClearBtn) audioClearBtn.hidden = false;
 
@@ -1605,7 +1817,7 @@
       }
 
       audioEl.onloadedmetadata = () => {
-        totalDur = Math.max(2, audioEl.duration || 30);
+        totalDur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 30;
         demoTime = 0;
         renderStage();
         if (genStatusEl) genStatusEl.textContent = `Loaded ${f.name} (${fmtTime(totalDur)}) · ready to export or record`;
@@ -1617,15 +1829,19 @@
     audioClearBtn.addEventListener("click", () => {
       stopPlayback();
       hasUploadedAudio = false;
-      audioEl.removeAttribute("src");
+      audioEl.onloadedmetadata = null;
+      audioEl.src = demoAudio;
+      trackTitleEl.value = "Midnight Compile";
+      trackArtistEl.value = "LoFi Syntax";
+      peaks = demoPeaks;
       if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
       if (audioInput) audioInput.value = "";
-      if (audioNameEl) audioNameEl.textContent = "Demo: Evaluasi (synth beat)";
+      if (audioNameEl) audioNameEl.textContent = "Midnight Compile.mp3";
       audioClearBtn.hidden = true;
-      totalDur = 24;
-      demoTime = 7.2;
+      totalDur = 16;
+      demoTime = 7.1;
       renderStage();
-      if (genStatusEl) genStatusEl.textContent = "Ready · Canvas2D + WebAudio · exports locally with zero upload";
+      if (genStatusEl) genStatusEl.textContent = "Your audio and photos stay on this device.";
     });
   }
 
@@ -1638,6 +1854,7 @@
       userPhotoUrl = URL.createObjectURL(f);
       const img = new Image();
       img.onload = () => {
+        if (img.src !== userPhotoUrl) return;
         userPhotoImg = img;
         if (photoNameEl) photoNameEl.textContent = f.name;
         if (photoClearBtn) photoClearBtn.hidden = false;
@@ -1652,7 +1869,7 @@
       userPhotoImg = null;
       if (userPhotoUrl) { URL.revokeObjectURL(userPhotoUrl); userPhotoUrl = null; }
       if (photoInput) photoInput.value = "";
-      if (photoNameEl) photoNameEl.textContent = "Optional: Photo / Cover (Wrapped, Lockscreen, Magazine)";
+      if (photoNameEl) photoNameEl.textContent = "No cover";
       photoClearBtn.hidden = true;
       renderStage();
     });
@@ -1688,17 +1905,51 @@
 
   const snippets = {
     colab: `# 1. Open Google Colab (T4 GPU recommended):\nhttps://colab.research.google.com/github/josskixg/lytune/blob/main/lytune_colab.ipynb\n\n# 2. Run Step 1 to clone https://github.com/josskixg/lytune.git automatically\n# 3. Pick your song or upload an MP3, choose clip duration, variant, and theme, then render MP4`,
-    skill: `Read https://raw.githubusercontent.com/josskixg/lytune/main/SKILL.md and follow its instructions to install or update the Lytune skill.`,
-    cli: `# Install dependencies\npip install numpy jsonschema playwright faster-whisper yt-dlp\nplaywright install chromium\n\n# Run a 30-second vocal-synced render\npython scripts/acquire_audio.py --query "Hindia - Evaluasi" --out ./work/media\npython scripts/parse_lrc.py --lrc ./work/media/lyrics.lrc --out ./work/lyrics_tokens.json\npython scripts/analyze_audio.py --audio ./work/media/audio.mp3 --lyrics ./work/lyrics_tokens.json --title "Evaluasi" --artist "Hindia" --clip-duration 30 --out ./work/song_manifest.json\npython scripts/sync_lyrics.py ./work/song_manifest.json --whisper-align --audio ./work/media/audio.mp3 --repace --audit\npython scripts/render_variants.py --studio-dir ./work/studio --manifest ./work/studio/song_manifest.json --audio ./work/media/audio.mp3 --out-dir ./work/variants_30s --fps 30 --max-duration 30`,
+    cli: `# Install dependencies\npip install numpy jsonschema playwright faster-whisper yt-dlp\nplaywright install chromium\n\n# Run a 30-second vocal-synced render\npython scripts/acquire_audio.py --query "Hindia - Evaluasi" --out ./work/media\npython scripts/parse_lrc.py --lrc ./work/media/lyrics.lrc --out ./work/lyrics_tokens.json\npython scripts/analyze_audio.py --audio ./work/media/audio.mp3 --lyrics ./work/lyrics_tokens.json --title "Evaluasi" --artist "Hindia" --clip-duration 30 --out ./work/song_manifest.json\npython scripts/sync_lyrics.py ./work/song_manifest.json --whisper-align --audio ./work/media/audio.mp3 --repace --audit\npython scripts/render_variants.py --studio-dir ./assets/templates/html-studio --manifest ./work/song_manifest.json --audio ./work/media/audio.mp3 --out-dir ./work/variants_30s --fps 30 --max-duration 30`,
   };
 
   const tabPre = document.getElementById("qs-code");
   const copyTabBtn = document.getElementById("qs-copy");
+  const agentApp = document.getElementById("agent-app");
+  const agentPreview = document.getElementById("agent-preview");
+  document.getElementById("agent-guide").href = isFile
+    ? "../COMMANDS.md" : "https://github.com/josskixg/lytune/blob/main/COMMANDS.md";
+
+  function agentPrompt() {
+    const args = [
+      agentApp.value + "lytune-studio",
+      hasUploadedAudio ? "audio=" + JSON.stringify(audioNameEl.textContent) : "demo",
+      selected.length === 1 ? "style=" + selected[0] : "mix=" + selected.join(","),
+      "theme=" + activeTheme, "fx=" + activeFx, "aspect=" + activeAspect,
+      overlays.size ? "overlays=" + [...overlays].join(",") : "clean"
+    ];
+    if (hasUploadedAudio) args.push("duration=full");
+    if (userPhotoUrl) args.push("photo=" + JSON.stringify(photoNameEl.textContent));
+    else if (!userPhotoImg) args.push("photo=none");
+    else if (hasUploadedAudio) args.push('photo="docs/media/night-train.png"');
+    for (const [key, field] of [["title", trackTitleEl], ["artist", trackArtistEl]]) {
+      if (field.value.trim() && field.value !== field.defaultValue) args.push(key + "=" + JSON.stringify(field.value));
+    }
+    const lyrics = lyricsInputEl.value.trim();
+    if (lyrics) args.push(/\[\d+:\d+/.test(lyrics) ? 'lyrics="lyrics.lrc"' : 'lyrics="lyrics.txt"');
+    if (agentPreview.checked) args.push("preview");
+    return args.join(" ");
+  }
+
+  function refreshSnippet() {
+    const tab = document.querySelector(".tab-btn.active").dataset.tab;
+    document.getElementById("agent-options").hidden = tab !== "skill";
+    document.getElementById("agent-tip").hidden = tab !== "skill";
+    tabPre.textContent = tab === "skill" ? agentPrompt() : snippets[tab];
+    copyTabBtn.textContent = "Copy";
+  }
+  agentApp.addEventListener("change", refreshSnippet);
+  agentPreview.addEventListener("change", refreshSnippet);
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      tabPre.textContent = snippets[btn.dataset.tab];
+      refreshSnippet();
     });
   });
 
@@ -1707,27 +1958,31 @@
       await navigator.clipboard.writeText(tabPre.textContent);
       copyTabBtn.textContent = "Copied";
       setTimeout(() => (copyTabBtn.textContent = "Copy"), 1400);
-    } catch (_) {}
+    } catch (_) {
+      window.getSelection().selectAllChildren(tabPre);
+      copyTabBtn.textContent = "Copy manually";
+    }
   });
 
-  const reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08 }
-    );
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add("is-visible"));
+  function loadDemoCover(src) {
+    const cover = new Image();
+    cover.onload = () => {
+      if (userPhotoUrl) return;
+      userPhotoImg = cover;
+      photoNameEl.textContent = "Night Train";
+      photoClearBtn.hidden = false;
+      if (help.open) refreshSnippet();
+      renderStage();
+    };
+    cover.src = src;
   }
+  if (!isFile) loadDemoCover("./media/night-train.png");
 
-  tabPre.textContent = snippets.colab;
+  const params = new URLSearchParams(location.search);
+  const initialVariant = params.get("variant");
+  if (VARIANTS.some(v => v.id === initialVariant)) setVariant(initialVariant);
+  if (Object.hasOwn(THEMES, params.get("theme"))) setTheme(params.get("theme"));
+  refreshSnippet();
+  if (location.hash === "#variants") document.getElementById("variants").scrollIntoView();
   renderStage();
 })();

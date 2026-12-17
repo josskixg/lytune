@@ -1,0 +1,6 @@
+interface:
+  display_name: "Lytune Studio"
+  short_description: "Preview or render a lyric video with Lytune"
+  default_prompt: "$lytune-studio demo wrapped-story theme=wrapped-acid-lime clean preview"
+policy:
+  allow_implicit_invocation: false

@@ -152,6 +152,34 @@ def check_catalogs(repo_root: Path) -> list[str]:
     if fx_ids != nbf_ids:
         errors.append(f"FX mismatch lytune_colab.ipynb ({len(nbf_ids)}) vs manifest.schema.json ({len(fx_ids)})")
 
+    styles = (repo_root / "STYLES.md").read_text(encoding="utf-8")
+    guides = repo_root / "STYLES"
+    index = (guides / "README.md").read_text(encoding="utf-8")
+    files = {p.stem for p in guides.glob("*.md")} - {"README"}
+    if files != v_ids:
+        errors.append(f"Style guide mismatch: {sorted(files ^ v_ids)}")
+    for vid in sorted(v_ids & files):
+        guide = (guides / f"{vid}.md").read_text(encoding="utf-8")
+        if f"](STYLES/{vid}.md)" not in styles or f"]({vid}.md)" not in index:
+            errors.append(f"Missing index link for {vid}")
+        row = next((line for line in app_txt.splitlines() if f'{{ id: "{vid}",' in line), "")
+        for language, key in (("English", "desc"), ("Bahasa Indonesia", "indonesian")):
+            paragraph = guide.partition(f"## {language}\n")[2].strip().split("\n\n")[0]
+            if not paragraph or f"{key}: {json.dumps(paragraph, ensure_ascii=False)}" not in row:
+                errors.append(f"Missing or inconsistent {language} description in {vid}.md and docs/app.js")
+        link = re.search(r"\?variant=([a-z0-9-]+)&theme=([a-z0-9-]+)#playground", guide)
+        if not link or link[1] != vid or link[2] not in t_ids:
+            errors.append(f"Incorrect studio link for {vid}")
+        elif any(f"`{prefix}lytune-studio demo {vid} theme={link[2]} preview`" not in guide
+                 for prefix in ("/", "$")):
+            errors.append(f"Incorrect agent preview example in {vid}.md")
+        frames = set(re.findall(r"\.\./docs/previews/([a-z0-9-]+\.jpg)", guide))
+        if len(frames) < 3 or f"{vid}.jpg" not in frames:
+            errors.append(f"Missing frame sequence in {vid}.md")
+        for frame in frames:
+            if not (repo_root / "docs/previews" / frame).is_file():
+                errors.append(f"Missing preview {frame}")
+
     skill_txt = (repo_root / "SKILL.md").read_text(encoding="utf-8")
     miss_v = sorted(v for v in v_ids if f"`{v}`" not in skill_txt)
     miss_t = sorted(t for t in t_ids if f"`{t}`" not in skill_txt)
@@ -273,7 +301,7 @@ def main() -> int:
         themes = json.loads((repo_root / "assets/themes.json").read_text(encoding="utf-8"))
         schema = json.loads((repo_root / "assets/manifest.schema.json").read_text(encoding="utf-8"))
         nf = len(schema["properties"]["art_direction"]["properties"]["fx"]["enum"])
-        print(f"[ok] Catalog parity verified: {len(variants)} variants × {len(themes)} themes × {nf} FX across all 7 targets.")
+        print(f"[ok] Catalog parity verified: {len(variants)} variants × {len(themes)} themes × {nf} FX including bilingual STYLES guides.")
 
     if args.manifest is None:
         if args.sync_skill_md or args.check_catalogs:

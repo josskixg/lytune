@@ -556,7 +556,14 @@ def _sync_studio_templates(photo_path: str | None = None) -> None:
             m_path.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def preview_keyframes(variant: str, theme: str, aspect: str, quality: str, progress=None, fx: str = "none", photo_path: str | None = None) -> tuple[list[tuple[str, str]], str]:
+def _layout_args(variant: str, sequence: str, overlays: list[str] | None) -> list[str]:
+    args = ["--sequence", sequence.strip()] if sequence.strip() else ["--variant", variant]
+    if overlays is not None:
+        args += ["--overlays", ",".join(overlays) or "none"]
+    return args
+
+
+def preview_keyframes(variant: str, theme: str, aspect: str, quality: str, progress=None, fx: str = "none", photo_path: str | None = None, sequence: str = "", overlays: list[str] | None = None) -> tuple[list[tuple[str, str]], str]:
     manifest_path = WORK / "studio/song_manifest.json"
     if not manifest_path.exists():
         return [], "Load an audio track first."
@@ -580,11 +587,11 @@ def preview_keyframes(variant: str, theme: str, aspect: str, quality: str, progr
         "--audio", str(audio_file),
         "--out", str(kf_dir),
         "--width", str(w), "--height", str(h),
-        "--variant", v_eff, "--theme", theme, "--fx", fx,
+        *_layout_args(v_eff, sequence, overlays), "--theme", theme, "--fx", fx, "--max-duration", "0",
         "--keyframes-only",
     ])
     images = [(str(p), p.stem) for p in sorted(kf_dir.glob("*.png"))]
-    return images, f"5 QA keyframes ready ({v_eff} / {theme} / fx={fx} @ {w}x{h})."
+    return images, f"5 QA keyframes ready ({sequence.strip() or v_eff} / {theme} / fx={fx} @ {w}x{h})."
 
 
 def _render_single_variant_stream(
@@ -604,6 +611,8 @@ def _render_single_variant_stream(
     pct_span: float = 1.0,
     label_prefix: str = "",
     fx: str = "none",
+    sequence: str = "",
+    overlays: list[str] | None = None,
 ):
     cmd = [
         sys.executable, str(ROOT / "scripts/render_html_to_mp4.py"),
@@ -617,7 +626,7 @@ def _render_single_variant_stream(
         "--hwaccel", "auto",
         "--workers", "0",
         "--max-duration", "0",
-        "--variant", variant_id, "--theme", theme, "--fx", fx,
+        *_layout_args(variant_id, sequence, overlays), "--theme", theme, "--fx", fx,
     ]
     proc = _spawn_tracked(cmd)
     assert proc.stdout is not None
@@ -686,6 +695,8 @@ def stream_render_mp4(
     log_lines: list[str] | None = None,
     fx: str = "none",
     photo_path: str | None = None,
+    sequence: str = "",
+    overlays: list[str] | None = None,
 ):
     """Generator yielding `(done, vid_preview, dl_file, status, log_text)` for single or ALL variants."""
     logs = log_lines if log_lines is not None else []
@@ -703,7 +714,7 @@ def stream_render_mp4(
     dur = max(1.0, c1 - c0)
     w, h = calc_dimensions(aspect, quality)
 
-    if variant == ALL_VARIANTS_LABEL:
+    if variant == ALL_VARIANTS_LABEL and not sequence.strip():
         variants, _ = load_catalogs()
         all_vars = list(variants.keys())
         batch_dir = WORK / "batch_all"
@@ -725,7 +736,7 @@ def stream_render_mp4(
             yield False, None, None, f"{pref}Starting...", log_txt
             gen = _render_single_variant_stream(
                 manifest_path, audio_file, out_mp4, w, h, fps, preset, vid_id, theme, dur,
-                logs, progress=progress, pct_offset=idx / n_total, pct_span=1.0 / n_total, label_prefix=pref, fx=fx,
+                logs, progress=progress, pct_offset=idx / n_total, pct_span=1.0 / n_total, label_prefix=pref, fx=fx, overlays=overlays,
             )
             chrome_lbl, enc_lbl = "", ""
             try:
@@ -748,6 +759,7 @@ def stream_render_mp4(
         yield True, str(out_files[0]), str(zip_path), done_msg, _append_log(logs, f"[done] {done_msg}")
         return
 
+    variant = "mix" if sequence.strip() else variant
     out_mp4 = WORK / f"lytune_{variant}_{theme}_{int(round(dur))}s.mp4"
     if progress is not None:
         progress(0.05, desc=f"Starting render {dur:.0f}s @ {w}x{h} {fps}fps...")
@@ -755,7 +767,8 @@ def stream_render_mp4(
         logs, f"[start] {variant} / {theme} | {dur:.1f}s @ {w}x{h} {fps}fps | preset={preset}"
     )
     gen = _render_single_variant_stream(
-        manifest_path, audio_file, out_mp4, w, h, fps, preset, variant, theme, dur, logs, progress=progress, fx=fx
+        manifest_path, audio_file, out_mp4, w, h, fps, preset, variant, theme, dur, logs, progress=progress, fx=fx,
+        sequence=sequence, overlays=overlays,
     )
     chrome_lbl, enc_lbl, log_txt = "", "auto", "\n".join(logs)
     try:
@@ -1364,6 +1377,16 @@ def build_app():
                 with gr.Row():
                     variant = gr.Dropdown([ALL_VARIANTS_LABEL] + variant_choices, value="vscode-cinema", label="Variant")
                     theme = gr.Dropdown(theme_choices, value="vscode-neon-tokyo", label="Theme")
+                with gr.Accordion("Style sequence & watermark", open=False):
+                    sequence = gr.Textbox(
+                        label="Optional style IDs, separated by commas. Overrides Variant, including ALL.",
+                        placeholder="wrapped-orbit,lyrics-karaoke-glow,wrapped-triptych",
+                    )
+                    overlays = gr.CheckboxGroup(
+                        ["watermark", "labels", "title", "artist", "initials"],
+                        value=["title", "artist", "initials"],
+                        label="Lytune watermark and Wrapped recap text",
+                    )
                 fx = gr.Dropdown(FX_CHOICES, value="none", label="Camera & Frame FX")
 
                 clip_mode = gr.Radio(
@@ -1535,13 +1558,13 @@ def build_app():
                 err_txt = _append_log(logs, f"[error] {exc}")
                 yield gr.update(), gr.update(), f"Error: {exc}", err_txt
 
-        def ui_render(variant_v, theme_v, fx_v, aspect_v, quality_v, fps_v, preset_v, do_temp, expiry_v, photo_v, progress=gr.Progress()):
+        def ui_render(variant_v, theme_v, fx_v, aspect_v, quality_v, fps_v, preset_v, do_temp, expiry_v, photo_v, sequence_v, overlays_v, progress=gr.Progress()):
             _CANCEL_EVENT.clear()
             logs: list[str] = []
             try:
                 final_vid, final_dl, final_msg, final_log = None, None, "", ""
                 for done, vid, dl, msg, log_txt in stream_render_mp4(
-                    variant_v, theme_v, aspect_v, quality_v, fps_v, preset=preset_v, progress=progress, log_lines=logs, fx=fx_v, photo_path=photo_v
+                    variant_v, theme_v, aspect_v, quality_v, fps_v, preset=preset_v, progress=progress, log_lines=logs, fx=fx_v, photo_path=photo_v, sequence=sequence_v, overlays=overlays_v
                 ):
                     if not done:
                         if vid:
@@ -1588,7 +1611,7 @@ def build_app():
             input_src_v, local_aud_v, side_aud_v, query_v, title_v, artist_v, custom_lrc_v,
             clip_mode_v, clip_dur_v, clip_s_v, clip_e_v,
             variant_v, theme_v, fx_v, code_lang_v, aspect_v, quality_v, fps_v, preset_v,
-            whisper_sync_v, whisper_model_v, snap_beats_v, do_temp, expiry_v, photo_v,
+            whisper_sync_v, whisper_model_v, snap_beats_v, do_temp, expiry_v, photo_v, sequence_v, overlays_v,
             progress=gr.Progress(),
         ):
             _CANCEL_EVENT.clear()
@@ -1614,7 +1637,7 @@ def build_app():
 
                 final_vid, final_dl, ren_msg = None, None, ""
                 for done, vid, dl, rm, lt in stream_render_mp4(
-                    variant_v, theme_v, aspect_v, quality_v, fps_v, preset=preset_v, progress=progress, log_lines=logs, fx=fx_v, photo_path=photo_v
+                    variant_v, theme_v, aspect_v, quality_v, fps_v, preset=preset_v, progress=progress, log_lines=logs, fx=fx_v, photo_path=photo_v, sequence=sequence_v, overlays=overlays_v
                 ):
                     log_txt = lt
                     if not done:
@@ -1687,11 +1710,11 @@ def build_app():
                 traceback.print_exc()
                 return gr.update(), f"Error: {exc}", _append_log(logs, f"[error] {exc}")
 
-        def ui_qa(variant_v, theme_v, fx_v, aspect_v, quality_v, photo_v, cur_log: str):
+        def ui_qa(variant_v, theme_v, fx_v, aspect_v, quality_v, photo_v, sequence_v, overlays_v, cur_log: str):
             _CANCEL_EVENT.clear()
             logs = cur_log.splitlines() if cur_log else []
             try:
-                imgs, msg = preview_keyframes(variant_v, theme_v, aspect_v, quality_v, fx=fx_v, photo_path=photo_v)
+                imgs, msg = preview_keyframes(variant_v, theme_v, aspect_v, quality_v, fx=fx_v, photo_path=photo_v, sequence=sequence_v, overlays=overlays_v)
                 return imgs, msg, _append_log(logs, f"[qa] {msg}")
             except _JobCancelledError:
                 return gr.update(), "Stopped by user.", _append_log(logs, "[stopped] QA capture cancelled by user.")
@@ -1722,7 +1745,7 @@ def build_app():
         )
         ev_render = btn_render.click(
             ui_render,
-            inputs=[variant, theme, fx, aspect, quality, fps, preset, auto_temp_box, temp_expiry, photo_input],
+            inputs=[variant, theme, fx, aspect, quality, fps, preset, auto_temp_box, temp_expiry, photo_input, sequence, overlays],
             outputs=[out_video, out_file, stage_empty, row_temp_box, temp_url_box, temp_link_html, last_mp4_state, status_box, log_box],
         )
         ev_one_click = btn_one_click.click(
@@ -1731,7 +1754,7 @@ def build_app():
                 input_source, local_audio, sidebar_audio, query, title, artist, custom_lrc,
                 clip_mode, clip_duration, clip_start, clip_end,
                 variant, theme, fx, code_lang, aspect, quality, fps, preset,
-                whisper_sync, whisper_model, snap_beats, auto_temp_box, temp_expiry, photo_input,
+                whisper_sync, whisper_model, snap_beats, auto_temp_box, temp_expiry, photo_input, sequence, overlays,
             ],
             outputs=[audio_player, lyric_table, status_box, out_video, out_file, stage_empty, row_temp_box, temp_url_box, temp_link_html, last_mp4_state, log_box],
         )
@@ -1741,7 +1764,7 @@ def build_app():
             outputs=[temp_url_box, temp_link_html, status_box, log_box],
         )
         btn_save_sync.click(ui_save_sync, inputs=[offset_slider, lyric_table, log_box], outputs=[lyric_table, status_box, log_box])
-        ev_qa = btn_qa.click(ui_qa, inputs=[variant, theme, fx, aspect, quality, photo_input, log_box], outputs=[qa_gallery, status_box, log_box])
+        ev_qa = btn_qa.click(ui_qa, inputs=[variant, theme, fx, aspect, quality, photo_input, sequence, overlays, log_box], outputs=[qa_gallery, status_box, log_box])
 
         stop_kwargs: dict[str, Any] = {
             "inputs": [log_box],

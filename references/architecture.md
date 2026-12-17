@@ -24,7 +24,7 @@ Lyric Code Studio separates **Audio Analysis**, **Art Direction**, and **Visual 
         ▼  scripts/validate_manifest.py
   Verified Manifest
         ├──► HTML5 Studio (index.html + styles.css + ?fx=...) ──► Playwright Chromium OR Pillow+FFmpeg fallback ──► .mp4
-        ├──► Colab Gradio Studio (scripts/colab_ui.py) ──► Single MP4 or ALL (110 Variants -> ZIP)
+        ├──► Colab Gradio Studio (scripts/colab_ui.py) ──► Single MP4 or ALL (115 Variants -> ZIP)
         ├──► GitHub Pages Browser Studio (docs/) ──► Canvas2D + WebAudio + MediaRecorder ──► PNG / MP4
         └──► Remotion Starter (Root.tsx + LyricVideo.tsx) ──► npx remotion render ──► .mp4
 ```
@@ -47,7 +47,7 @@ Lyric Code Studio separates **Audio Analysis**, **Art Direction**, and **Visual 
 
 3. **`art_direction`**:
    - `theme`: One of the **40** preset IDs from `assets/themes.json`.
-   - `variant`: One of the **110** layout variant IDs from `assets/variants.json` (`vscode-cinema`, `macro-cursor-zoom-type`, `iphone-imessage-typing`, etc.).
+   - `variant`: One of the **115** layout variant IDs from `assets/variants.json` (`vscode-cinema`, `macro-cursor-zoom-type`, `iphone-imessage-typing`, etc.).
    - `fx` *(optional)*: One of the **8** universal camera/frame FX modes (`none`, `typing-zoom`, `keystroke-shake`, `beat-punch`, `gimbal-3d`, `rec-viewfinder`, `iphone-frame`, `cinema-239`).
    - `mood`: Semantic mood tag (`hype_electronic`, `melancholic_warm`, `focused_groove`, etc.).
    - `aspect_ratio`: `"9:16"`, `"16:9"`, or `"1:1"`.

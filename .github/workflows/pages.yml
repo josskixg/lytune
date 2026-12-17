@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "docs/**"
+      - "assets/templates/html-studio/recap.js"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -28,6 +29,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Bundle shared recap renderer
+        run: |
+          cp assets/templates/html-studio/recap.js docs/recap.js
+          sed -i 's|../assets/templates/html-studio/recap.js|./recap.js|' docs/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
